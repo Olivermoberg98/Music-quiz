@@ -21,7 +21,43 @@ sealed interface PlaylistResult {
     data class Failure(val httpCode: Int?) : PlaylistResult
 }
 
-/** Loads Duel playlists from the Spotify Web API and remembers which songs have been played. */
+/**
+ * The saved Duel screen: the setup and the game in progress (or its results). Gson fills these
+ * in without Kotlin's null checks, so every field is nullable and checked when restoring.
+ */
+data class SavedDuel(
+    val phase: String?,
+    val playlistId: String?,
+    val playlistName: String?,
+    val teams: List<SavedTeam>?,
+    val songCount: Int?,
+    val songsPlayed: Int?,
+    val currentTrack: SavedTrack?,
+    val isRevealed: Boolean?
+)
+
+data class SavedTeam(val id: Long?, val name: String?, val score: Int?)
+
+data class SavedTrack(
+    val id: String?,
+    val name: String?,
+    val uri: String?,
+    val artists: List<String>?
+) {
+    fun toTrackInfo(): TrackInfo? = if (id != null &&
+        name != null &&
+        uri != null
+    ) {
+        TrackInfo(id, name, uri, artists.orEmpty())
+    } else {
+        null
+    }
+}
+
+/**
+ * Loads Duel playlists from the Spotify Web API, remembers which songs have been played and saves
+ * the current game, so it is still there after leaving the screen or the app.
+ */
 class DuelRepository(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences(
         "DuelPlayedSongsPrefs",
@@ -75,6 +111,17 @@ class DuelRepository(context: Context) {
         }.orEmpty()
     }
 
+    fun loadGame(): SavedDuel? = try {
+        prefs.getString(KEY_GAME, null)?.let { gson.fromJson(it, SavedDuel::class.java) }
+    } catch (e: Exception) {
+        Log.e(TAG, "Could not read the saved game", e)
+        null
+    }
+
+    fun saveGame(game: SavedDuel) {
+        prefs.edit().putString(KEY_GAME, gson.toJson(game)).apply()
+    }
+
     fun savePlayed(played: Set<String>) {
         prefs.edit().putString(KEY_PLAYED, gson.toJson(played.toList())).apply()
     }
@@ -119,5 +166,6 @@ class DuelRepository(context: Context) {
         const val TAG = "DuelRepository"
         const val API = "https://api.spotify.com/v1"
         const val KEY_PLAYED = "playedSongs"
+        const val KEY_GAME = "current_game"
     }
 }

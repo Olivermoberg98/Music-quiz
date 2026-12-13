@@ -2,7 +2,6 @@
 
 package com.example.musikquiz.ui.duel
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -189,15 +188,9 @@ fun DuelScreen(
 ) {
     var confirmEndGame by rememberSaveable { mutableStateOf(false) }
 
-    // Back: from a running game ask first, from the results go to setup, from setup leave
-    val onBack: () -> Unit = {
-        when (state.phase) {
-            DuelPhase.Setup -> actions.onExit()
-            DuelPhase.Playing -> confirmEndGame = true
-            DuelPhase.Results -> actions.onBackToSetup()
-        }
-    }
-    BackHandler(enabled = state.phase != DuelPhase.Setup, onBack = onBack)
+    // Back just leaves: the game is saved and is still there when the screen is opened again.
+    // Ending a game is in the menu.
+    val onBack = actions.onExit
 
     Scaffold(
         modifier = modifier,

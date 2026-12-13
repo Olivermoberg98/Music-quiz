@@ -83,6 +83,7 @@
     <string name="duel_change_setup">Ändra lag och inställningar</string>
     <string name="duel_reset">Återställ spelade låtar</string>
     <string name="duel_reset_done">Alla låtar är tillgängliga igen</string>
+    <string name="duel_playlist_not_ready">Spellistan laddas fortfarande. Försök igen om en stund.</string>
     <string name="duel_all_played">Alla låtar i spellistan har spelats – börjar om</string>
     <string name="duel_spotify_not_connected">Inte ansluten till Spotify. Öppna Spotify-appen och försök igen.</string>
     <!-- Hitster -->

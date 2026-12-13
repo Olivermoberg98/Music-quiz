@@ -8,12 +8,18 @@ import androidx.lifecycle.viewModelScope
 import com.example.musikquiz.R
 import com.example.musikquiz.data.DuelRepository
 import com.example.musikquiz.data.PlaylistResult
+import com.example.musikquiz.data.SavedDuel
+import com.example.musikquiz.data.SavedTeam
+import com.example.musikquiz.data.SavedTrack
 import com.example.musikquiz.data.TrackInfo
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -90,7 +96,16 @@ class DuelViewModel(application: Application, savedStateHandle: SavedStateHandle
     private var loadJob: Job? = null
 
     init {
-        loadPlaylist(DEFAULT_PLAYLIST_ID)
+        loadPlaylist(restoreGame())
+        // Save the screen whenever it changes, so a game is still there after leaving the screen
+        // or the app (also if Android shuts the app down in the background)
+        viewModelScope.launch {
+            _uiState
+                .map { it.toSaved() }
+                .distinctUntilChanged()
+                .drop(1) // the restored (or default) state is already saved
+                .collect { repository.saveGame(it) }
+        }
     }
 
     // --- Setup ---
@@ -164,7 +179,18 @@ class DuelViewModel(application: Application, savedStateHandle: SavedStateHandle
 
     /** Plays the next song, or shows the results after the last one. */
     fun next() {
-        if (_uiState.value.isLastSong) {
+        val state = _uiState.value
+        if (!state.isLastSong && tracks.isEmpty()) {
+            // A restored game has to reload its playlist before it can go on
+            if (state.playlist.error == PlaylistError.NotLoggedIn) {
+                send(DuelEffect.ShowMessage(R.string.duel_playlist_error_login))
+            } else {
+                send(DuelEffect.ShowMessage(R.string.duel_playlist_not_ready))
+                if (!state.playlist.isLoading) retryPlaylist()
+            }
+            return
+        }
+        if (state.isLastSong) {
             _uiState.update { it.copy(phase = DuelPhase.Results) }
             send(DuelEffect.Pause)
         } else if (requireSpotify()) {
@@ -257,7 +283,11 @@ class DuelViewModel(application: Application, savedStateHandle: SavedStateHandle
             return
         }
         loadJob?.cancel()
-        _uiState.update { it.copy(playlist = PlaylistState(id = playlistId, isLoading = true)) }
+        _uiState.update {
+            // Keep showing the known name (e.g. the saved one) while loading
+            val name = it.playlist.name.takeIf { _ -> it.playlist.id == playlistId }
+            it.copy(playlist = PlaylistState(id = playlistId, name = name, isLoading = true))
+        }
         loadJob =
             viewModelScope.launch {
                 val playlist =
@@ -279,6 +309,46 @@ class DuelViewModel(application: Application, savedStateHandle: SavedStateHandle
                 _uiState.update { it.copy(playlist = playlist) }
             }
     }
+
+    /** Restores the saved screen. Returns the playlist to load. */
+    private fun restoreGame(): String {
+        val saved = repository.loadGame() ?: return DEFAULT_PLAYLIST_ID
+        val teams =
+            saved.teams
+                ?.mapNotNull { team ->
+                    team.id?.let { Team(it, team.name.orEmpty(), team.score ?: 0) }
+                }
+                ?.takeIf { it.isNotEmpty() }
+                ?: DuelUiState().teams
+        val track = saved.currentTrack?.toTrackInfo()
+        val phase = DuelPhase.entries.find { it.name == saved.phase } ?: DuelPhase.Setup
+        val playlistId = saved.playlistId ?: DEFAULT_PLAYLIST_ID
+        nextTeamId = teams.maxOf { it.id } + 1
+        _uiState.update {
+            it.copy(
+                // A game can only go on if its current song was saved
+                phase = if (phase == DuelPhase.Playing && track == null) DuelPhase.Setup else phase,
+                playlist = PlaylistState(id = playlistId, name = saved.playlistName),
+                teams = teams,
+                songCount = (saved.songCount ?: DEFAULT_SONGS).coerceIn(MIN_SONGS, MAX_SONGS),
+                songsPlayed = saved.songsPlayed ?: 0,
+                currentTrack = track,
+                isRevealed = saved.isRevealed ?: false
+            )
+        }
+        return playlistId
+    }
+
+    private fun DuelUiState.toSaved() = SavedDuel(
+        phase = phase.name,
+        playlistId = playlist.id,
+        playlistName = playlist.name,
+        teams = teams.map { SavedTeam(it.id, it.name, it.score) },
+        songCount = songCount,
+        songsPlayed = songsPlayed,
+        currentTrack = currentTrack?.let { SavedTrack(it.id, it.name, it.uri, it.artists) },
+        isRevealed = isRevealed
+    )
 
     private fun requireSpotify(): Boolean {
         if (!_uiState.value.isSpotifyConnected) {

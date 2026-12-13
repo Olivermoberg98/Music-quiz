@@ -19,3 +19,7 @@ local.properties
 .cache-*
 .env
 *.env
+
+# Python compiled files
+__pycache__/
+*.py[co]

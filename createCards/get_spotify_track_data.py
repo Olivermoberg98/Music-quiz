@@ -1,10 +1,15 @@
+import os
+import sys
 import spotipy
 from spotipy.oauth2 import SpotifyClientCredentials
 import pandas as pd
 
-# Spotify API credentials
-CLIENT_ID = 'fa6a760e4e794ecb8c642e8d3de00b50'
-CLIENT_SECRET = 'd68cb70dd3f54e0a9326ceb210ef0113'
+# Spotify API credentials are read from environment variables (never commit them):
+#   SPOTIPY_CLIENT_ID and SPOTIPY_CLIENT_SECRET
+CLIENT_ID = os.getenv('SPOTIPY_CLIENT_ID')
+CLIENT_SECRET = os.getenv('SPOTIPY_CLIENT_SECRET')
+if not CLIENT_ID or not CLIENT_SECRET:
+    sys.exit("Set the SPOTIPY_CLIENT_ID and SPOTIPY_CLIENT_SECRET environment variables first.")
 
 # Set up Spotify API client
 sp = spotipy.Spotify(auth_manager=SpotifyClientCredentials(client_id=CLIENT_ID, client_secret=CLIENT_SECRET))

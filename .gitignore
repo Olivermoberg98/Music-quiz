@@ -13,3 +13,9 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Secrets / tokens (Spotify OAuth token cache, env files)
+.cache
+.cache-*
+.env
+*.env

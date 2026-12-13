@@ -23,3 +23,7 @@ local.properties
 # Python compiled files
 __pycache__/
 *.py[co]
+
+# Personal Claude Code notes
+CLAUDE.local.md
+.claude/settings.local.json

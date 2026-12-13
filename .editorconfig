@@ -1,0 +1,16 @@
+root = true
+
+[*]
+charset = utf-8
+insert_final_newline = true
+
+[*.{kt,kts}]
+indent_size = 4
+indent_style = space
+ktlint_code_style = android_studio
+# Compose functions are PascalCase by convention
+ktlint_function_naming_ignore_when_annotated_with = Composable
+
+[*.py]
+indent_size = 4
+indent_style = space

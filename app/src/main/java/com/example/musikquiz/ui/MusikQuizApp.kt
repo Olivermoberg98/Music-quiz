@@ -28,6 +28,7 @@ import com.example.musikquiz.ui.hitster.HitsterViewModel
 import com.example.musikquiz.ui.menu.GameMode
 import com.example.musikquiz.ui.menu.MainMenuScreen
 import com.example.musikquiz.ui.menu.MainMenuViewModel
+import com.example.musikquiz.ui.theme.StageBackground
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -54,87 +55,90 @@ fun MusikQuizApp(
     val menuState by menuViewModel.uiState.collectAsStateWithLifecycle()
     val application = LocalContext.current.applicationContext as Application
 
-    NavHost(
-        navController = navController,
-        startDestination = Routes.MENU,
-        enterTransition = { fadeIn(tween(250)) },
-        exitTransition = { fadeOut(tween(250)) }
-    ) {
-        composable(Routes.MENU) {
-            MainMenuScreen(
-                state = menuState,
-                onModeSelected = { mode ->
-                    val route =
-                        when (mode) {
-                            GameMode.Hitster -> Routes.HITSTER
-                            GameMode.Categories -> Routes.CATEGORIES
-                            GameMode.Duel -> Routes.DUEL
-                        }
-                    navController.navigate(route) { launchSingleTop = true }
-                },
-                onLoginClick = onLoginClick,
-                onLoginErrorShown = menuViewModel::onLoginErrorShown
-            )
-        }
+    // One backdrop for all screens, so it stays still while screens fade in and out
+    StageBackground {
+        NavHost(
+            navController = navController,
+            startDestination = Routes.MENU,
+            enterTransition = { fadeIn(tween(250)) },
+            exitTransition = { fadeOut(tween(250)) }
+        ) {
+            composable(Routes.MENU) {
+                MainMenuScreen(
+                    state = menuState,
+                    onModeSelected = { mode ->
+                        val route =
+                            when (mode) {
+                                GameMode.Hitster -> Routes.HITSTER
+                                GameMode.Categories -> Routes.CATEGORIES
+                                GameMode.Duel -> Routes.DUEL
+                            }
+                        navController.navigate(route) { launchSingleTop = true }
+                    },
+                    onLoginClick = onLoginClick,
+                    onLoginErrorShown = menuViewModel::onLoginErrorShown
+                )
+            }
 
-        composable(Routes.HITSTER) {
-            val viewModel = viewModel { HitsterViewModel(application, menuState.accessToken) }
-            FollowPlayer(
-                player = player,
-                onConnectionChanged = viewModel::onSpotifyConnectionChanged,
-                onState = {
-                    viewModel.onPlayerState(
-                        it.trackUri,
-                        it.trackName,
-                        it.artists,
-                        it.imageUri,
-                        it.isPaused
-                    )
-                }
-            )
-            HitsterRoute(
-                viewModel = viewModel,
-                // Ignore a second tap while the screen is already closing
-                onBack = dropUnlessResumed { navController.popBackStack() },
-                onPlayTrack = player::play,
-                onLoadCover = { trackUri, imageUri ->
-                    player.loadImage(imageUri) {
-                        viewModel.onCoverLoaded(trackUri, it.asImageBitmap())
+            composable(Routes.HITSTER) {
+                val viewModel = viewModel { HitsterViewModel(application, menuState.accessToken) }
+                FollowPlayer(
+                    player = player,
+                    onConnectionChanged = viewModel::onSpotifyConnectionChanged,
+                    onState = {
+                        viewModel.onPlayerState(
+                            it.trackUri,
+                            it.trackName,
+                            it.artists,
+                            it.imageUri,
+                            it.isPaused
+                        )
                     }
-                },
-                onTogglePlayPause = player::togglePlayPause
-            )
-        }
+                )
+                HitsterRoute(
+                    viewModel = viewModel,
+                    // Ignore a second tap while the screen is already closing
+                    onBack = dropUnlessResumed { navController.popBackStack() },
+                    onPlayTrack = player::play,
+                    onLoadCover = { trackUri, imageUri ->
+                        player.loadImage(imageUri) {
+                            viewModel.onCoverLoaded(trackUri, it.asImageBitmap())
+                        }
+                    },
+                    onTogglePlayPause = player::togglePlayPause
+                )
+            }
 
-        composable(Routes.CATEGORIES) {
-            val viewModel = viewModel { CategoriesViewModel(application) }
-            FollowPlayer(
-                player = player,
-                onConnectionChanged = viewModel::onSpotifyConnectionChanged,
-                onState = { viewModel.onPlayerState(it.trackUri, it.isPaused) }
-            )
-            CategoriesRoute(
-                viewModel = viewModel,
-                onBack = dropUnlessResumed { navController.popBackStack() },
-                onPlayTrack = player::play,
-                onTogglePlayPause = player::togglePlayPause
-            )
-        }
+            composable(Routes.CATEGORIES) {
+                val viewModel = viewModel { CategoriesViewModel(application) }
+                FollowPlayer(
+                    player = player,
+                    onConnectionChanged = viewModel::onSpotifyConnectionChanged,
+                    onState = { viewModel.onPlayerState(it.trackUri, it.isPaused) }
+                )
+                CategoriesRoute(
+                    viewModel = viewModel,
+                    onBack = dropUnlessResumed { navController.popBackStack() },
+                    onPlayTrack = player::play,
+                    onTogglePlayPause = player::togglePlayPause
+                )
+            }
 
-        composable(Routes.DUEL) {
-            val viewModel = viewModel { DuelViewModel(application, menuState.accessToken) }
-            FollowPlayer(
-                player = player,
-                onConnectionChanged = viewModel::onSpotifyConnectionChanged,
-                onState = { viewModel.onPlayerState(it.isPaused) }
-            )
-            DuelRoute(
-                viewModel = viewModel,
-                onExit = dropUnlessResumed { navController.popBackStack() },
-                onPlayTrack = player::play,
-                onPause = player::pause,
-                onTogglePlayPause = player::togglePlayPause
-            )
+            composable(Routes.DUEL) {
+                val viewModel = viewModel { DuelViewModel(application, menuState.accessToken) }
+                FollowPlayer(
+                    player = player,
+                    onConnectionChanged = viewModel::onSpotifyConnectionChanged,
+                    onState = { viewModel.onPlayerState(it.isPaused) }
+                )
+                DuelRoute(
+                    viewModel = viewModel,
+                    onExit = dropUnlessResumed { navController.popBackStack() },
+                    onPlayTrack = player::play,
+                    onPause = player::pause,
+                    onTogglePlayPause = player::togglePlayPause
+                )
+            }
         }
     }
 }

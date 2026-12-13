@@ -5,10 +5,14 @@ package com.example.musikquiz.ui.hitster
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -20,13 +24,12 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -54,6 +57,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -65,6 +72,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.musikquiz.R
 import com.example.musikquiz.ui.scanner.QrScanner
+import com.example.musikquiz.ui.theme.BottomDock
 import com.example.musikquiz.ui.theme.MusikQuizTheme
 import kotlinx.coroutines.launch
 
@@ -121,6 +129,9 @@ fun HitsterScreen(
 
     Box(modifier.fillMaxSize()) {
         Scaffold(
+            containerColor = Color.Transparent,
+            // Transparent to show the stage backdrop, so the text color must be set explicitly
+            contentColor = MaterialTheme.colorScheme.onBackground,
             topBar = {
                 TopAppBar(
                     title = { Text(stringResource(R.string.hitster_title)) },
@@ -133,21 +144,17 @@ fun HitsterScreen(
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background
+                        containerColor = Color.Transparent
                     )
                 )
             },
             snackbarHost = { SnackbarHost(snackbarHostState) },
             bottomBar = {
-                Surface(tonalElevation = 3.dp) {
+                BottomDock {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .padding(16.dp)
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         if (state.card != null) {
                             FilledTonalIconButton(
@@ -197,6 +204,7 @@ fun HitsterScreen(
                     CardContent(
                         card = card,
                         isRevealed = state.isRevealed,
+                        isPlaying = !state.isPaused,
                         onToggleReveal = onToggleReveal
                     )
                 }
@@ -249,7 +257,12 @@ private fun EmptyState() {
 }
 
 @Composable
-private fun CardContent(card: HitsterCard, isRevealed: Boolean, onToggleReveal: () -> Unit) {
+private fun CardContent(
+    card: HitsterCard,
+    isRevealed: Boolean,
+    isPlaying: Boolean,
+    onToggleReveal: () -> Unit
+) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier =
@@ -258,7 +271,7 @@ private fun CardContent(card: HitsterCard, isRevealed: Boolean, onToggleReveal: 
             .verticalScroll(rememberScrollState())
             .padding(24.dp)
     ) {
-        // The cover gives the album away, so it stays hidden until the answer is shown
+        // The cover gives the album away, so a spinning record stands in until the answer is shown
         Box(
             contentAlignment = Alignment.Center,
             modifier =
@@ -266,8 +279,6 @@ private fun CardContent(card: HitsterCard, isRevealed: Boolean, onToggleReveal: 
                 .widthIn(max = 280.dp)
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(RoundedCornerShape(24.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
         ) {
             val cover = card.cover
             if (isRevealed && cover != null) {
@@ -275,15 +286,10 @@ private fun CardContent(card: HitsterCard, isRevealed: Boolean, onToggleReveal: 
                     bitmap = cover,
                     contentDescription = stringResource(R.string.hitster_cover),
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.fillMaxSize().clip(MaterialTheme.shapes.extraLarge)
                 )
             } else {
-                Icon(
-                    painterResource(R.drawable.ic_ms_music_note),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(96.dp)
-                )
+                VinylRecord(spinning = isPlaying, modifier = Modifier.fillMaxSize())
             }
         }
 
@@ -319,8 +325,8 @@ private fun CardContent(card: HitsterCard, isRevealed: Boolean, onToggleReveal: 
 private fun HiddenAnswer() {
     Text(
         stringResource(R.string.hitster_hidden_year),
-        style = MaterialTheme.typography.displayLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
+        style = YearStyle(),
+        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
     )
     Spacer(Modifier.height(8.dp))
     Text(
@@ -338,7 +344,7 @@ private fun Answer(card: HitsterCard) {
         YearStatus.Loaded ->
             Text(
                 card.year.orEmpty(),
-                style = MaterialTheme.typography.displayLarge,
+                style = YearStyle(),
                 color = MaterialTheme.colorScheme.primary
             )
         YearStatus.Unavailable ->
@@ -396,14 +402,87 @@ private fun Countdown(seconds: Int, onCancel: () -> Unit) {
             ) { value ->
                 Text(
                     value.toString(),
-                    style = MaterialTheme.typography.displayLarge.copy(
-                        fontSize = 160.sp,
-                        lineHeight = 180.sp
+                    style =
+                    MaterialTheme.typography.displayLarge.copy(
+                        fontSize = 180.sp,
+                        lineHeight = 190.sp
                     ),
                     color = MaterialTheme.colorScheme.primary
                 )
             }
             TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
+        }
+    }
+}
+
+/** The year is the answer everyone waits for: make it huge. */
+@Composable
+private fun YearStyle() =
+    MaterialTheme.typography.displayLarge.copy(fontSize = 96.sp, lineHeight = 100.sp)
+
+/**
+ * A vinyl record drawn in code: grooves, a sheen and a lavender label. It turns while
+ * the song plays and stops where it is when paused.
+ */
+@Composable
+private fun VinylRecord(spinning: Boolean, modifier: Modifier = Modifier) {
+    val rotation = remember { Animatable(0f) }
+    LaunchedEffect(spinning) {
+        while (spinning) {
+            rotation.animateTo(
+                rotation.value + 360f,
+                tween(durationMillis = 3000, easing = LinearEasing)
+            )
+            rotation.snapTo(rotation.value % 360f)
+        }
+    }
+    Box(contentAlignment = Alignment.Center, modifier = modifier) {
+        Canvas(Modifier.fillMaxSize()) {
+            val radius = size.minDimension / 2
+            drawCircle(Color(0xFF09070D), radius)
+            // Grooves
+            var r = radius * 0.94f
+            while (r > radius * 0.4f) {
+                drawCircle(Color.White.copy(alpha = 0.045f), r, style = Stroke(width = 1.dp.toPx()))
+                r -= radius * 0.045f
+            }
+            // Light catching the grooves, fixed in place like a real lamp above the record
+            drawCircle(
+                Brush.sweepGradient(
+                    listOf(
+                        Color.Transparent,
+                        Color.White.copy(alpha = 0.10f),
+                        Color.Transparent,
+                        Color.Transparent,
+                        Color.White.copy(alpha = 0.07f),
+                        Color.Transparent
+                    )
+                ),
+                radius
+            )
+            drawCircle(
+                Color.White.copy(alpha = 0.08f),
+                radius,
+                style = Stroke(width = 1.5.dp.toPx())
+            )
+        }
+        // The label turns with the record
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier =
+            Modifier
+                .fillMaxSize(0.36f)
+                .graphicsLayer { rotationZ = rotation.value }
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary)
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_ms_music_note),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.fillMaxSize(0.5f)
+            )
+            Box(Modifier.size(8.dp).clip(CircleShape).background(Color(0xFF09070D)))
         }
     }
 }

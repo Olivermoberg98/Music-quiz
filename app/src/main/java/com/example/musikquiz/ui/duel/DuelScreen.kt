@@ -8,6 +8,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,13 +19,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -50,7 +51,6 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -67,6 +67,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -82,6 +84,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.musikquiz.R
 import com.example.musikquiz.data.TrackInfo
 import com.example.musikquiz.data.parsePlaylistId
+import com.example.musikquiz.ui.theme.BottomDock
+import com.example.musikquiz.ui.theme.Gold
+import com.example.musikquiz.ui.theme.Ink
 import com.example.musikquiz.ui.theme.MusikQuizTheme
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
@@ -194,6 +199,9 @@ fun DuelScreen(
 
     Scaffold(
         modifier = modifier,
+        containerColor = Color.Transparent,
+        // Transparent to show the stage backdrop, so the text color must be set explicitly
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             DuelTopBar(
                 phase = state.phase,
@@ -204,18 +212,11 @@ fun DuelScreen(
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
-            Surface(tonalElevation = 3.dp) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(16.dp)
-                ) {
-                    when (state.phase) {
-                        DuelPhase.Setup -> SetupBottomBar(state, actions)
-                        DuelPhase.Playing -> PlayingBottomBar(state, actions)
-                        DuelPhase.Results -> ResultsBottomBar(state, actions)
-                    }
+            BottomDock {
+                when (state.phase) {
+                    DuelPhase.Setup -> SetupBottomBar(state, actions)
+                    DuelPhase.Playing -> PlayingBottomBar(state, actions)
+                    DuelPhase.Results -> ResultsBottomBar(state, actions)
                 }
             }
         }
@@ -302,7 +303,7 @@ private fun DuelTopBar(
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.background
+            containerColor = Color.Transparent
         )
     )
 }
@@ -670,21 +671,35 @@ private fun SongCard(track: TrackInfo?, isRevealed: Boolean, onClick: () -> Unit
     }
 
     val showBack = rotation.value > 90f
+    val colors = MaterialTheme.colorScheme
     Card(
         onClick = onClick,
+        shape = MaterialTheme.shapes.extraLarge,
+        // Hidden: a dark panel. Revealed: solid lavender with dark text
         colors =
-        CardDefaults.cardColors(
-            containerColor =
-            if (showBack) {
-                MaterialTheme.colorScheme.primaryContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceContainerHigh
-            }
-        ),
+        if (showBack) {
+            CardDefaults.cardColors(
+                containerColor = colors.primary,
+                contentColor = colors.onPrimary
+            )
+        } else {
+            CardDefaults.cardColors(
+                containerColor = colors.surfaceContainerHigh,
+                contentColor = colors.onSurface
+            )
+        },
+        border = if (showBack) {
+            null
+        } else {
+            BorderStroke(
+                1.dp,
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+            )
+        },
         modifier =
         Modifier
             .fillMaxWidth()
-            .height(200.dp)
+            .height(220.dp)
             .graphicsLayer {
                 rotationY = rotation.value
                 cameraDistance = 12f * density
@@ -720,7 +735,7 @@ private fun SongCard(track: TrackInfo?, isRevealed: Boolean, onClick: () -> Unit
                     Text(
                         stringResource(R.string.duel_hide_hint),
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+                        color = Ink.copy(alpha = 0.7f)
                     )
                 }
             } else {
@@ -835,16 +850,25 @@ private fun ResultsContent(state: DuelUiState, contentPadding: PaddingValues) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.padding(vertical = 16.dp)
             ) {
-                Icon(
-                    painterResource(R.drawable.ic_ms_emoji_events),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.tertiary,
-                    modifier = Modifier.size(72.dp)
-                )
-                Spacer(Modifier.height(8.dp))
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier =
+                    Modifier
+                        .size(104.dp)
+                        .clip(CircleShape)
+                        .background(Gold)
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_ms_emoji_events),
+                        contentDescription = null,
+                        tint = Ink,
+                        modifier = Modifier.size(56.dp)
+                    )
+                }
+                Spacer(Modifier.height(16.dp))
                 Text(
                     stringResource(R.string.duel_results_title),
-                    style = MaterialTheme.typography.headlineMedium
+                    style = MaterialTheme.typography.displaySmall
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -864,11 +888,8 @@ private fun ResultsContent(state: DuelUiState, contentPadding: PaddingValues) {
                 colors =
                 CardDefaults.cardColors(
                     containerColor =
-                    if (isWinner) {
-                        MaterialTheme.colorScheme.tertiaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainer
-                    }
+                    if (isWinner) Gold else MaterialTheme.colorScheme.surfaceContainer,
+                    contentColor = if (isWinner) Ink else MaterialTheme.colorScheme.onSurface
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -893,7 +914,7 @@ private fun ResultsContent(state: DuelUiState, contentPadding: PaddingValues) {
                     )
                     Text(
                         stringResource(R.string.duel_points, team.score),
-                        style = MaterialTheme.typography.titleLarge
+                        style = MaterialTheme.typography.headlineSmall
                     )
                 }
             }

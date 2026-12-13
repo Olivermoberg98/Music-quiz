@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">MusikQuiz</string>
-    <string name="main_header">Olivers musikquiz</string>
+    <string name="main_header_owner">Olivers</string>
+    <string name="main_header">Musikquiz</string>
     <string name="play_pause_button_desc">Play or pause the current track</string>
 
     <!-- Main menu -->

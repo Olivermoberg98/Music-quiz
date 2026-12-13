@@ -2,21 +2,29 @@ package com.example.musikquiz.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Brand colors, carried over from the original XML design (dark background, lavender accents)
-val Lavender = Color(0xFFE6E6FA)
-val LavenderBlue = Color(0xFFCCCCFF)
-val Plum = Color(0xFFDDA0DD)
-val Gold = Color(0xFFFFD700)
-val Ink = Color(0xFF1D1B33)
+// A dark stage with one solid accent: the app's lavender. No color fades; gold only for winners.
+// Neutrals are slightly violet so everything sits in the same light.
 
-val Background = Color(0xFF121212)
-val SurfaceLowest = Color(0xFF0E0E10)
-val SurfaceLow = Color(0xFF1A1A1F)
-val SurfaceMid = Color(0xFF1F1F26)
-val SurfaceHigh = Color(0xFF282830)
-val SurfaceHighest = Color(0xFF32323C)
+val Stage = Color(0xFF0E0C14)
+val SurfaceLowest = Color(0xFF0A0910)
+val SurfaceLow = Color(0xFF15131D)
+val SurfaceMid = Color(0xFF1B1925)
+val SurfaceHigh = Color(0xFF242130)
+val SurfaceHighest = Color(0xFF2D2A3A)
 
-val OnSurface = Color(0xFFE6E1E9)
-val OnSurfaceMuted = Color(0xFFC6C2D0)
-val Outline = Color(0xFF8E8A99)
-val OutlineMuted = Color(0xFF45434F)
+val OnSurface = Color(0xFFF2F0FA)
+val OnSurfaceMuted = Color(0xFFBAB5CC)
+val Outline = Color(0xFF7C7790)
+val OutlineMuted = Color(0xFF383447)
+
+/** The brand accent: the original lavender, with a little more color so it doesn't look grey. */
+val Lavender = Color(0xFFD9D2FF)
+
+/** A quieter lavender for secondary elements. */
+val DustyLavender = Color(0xFFB9B3D6)
+
+/** Only for winners and trophies. */
+val Gold = Color(0xFFFFCB47)
+
+/** Dark text for light/colored backgrounds (lavender buttons, yellow tiles). */
+val Ink = Color(0xFF17142A)

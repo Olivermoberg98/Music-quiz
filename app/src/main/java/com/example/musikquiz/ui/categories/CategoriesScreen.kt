@@ -1,5 +1,6 @@
 package com.example.musikquiz.ui.categories
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -44,7 +44,6 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -62,6 +61,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -74,6 +74,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.musikquiz.Category
 import com.example.musikquiz.R
+import com.example.musikquiz.ui.theme.BottomDock
 import com.example.musikquiz.ui.theme.Ink
 import com.example.musikquiz.ui.theme.MusikQuizTheme
 import kotlinx.coroutines.launch
@@ -143,7 +144,9 @@ fun CategoriesScreen(
 
     Scaffold(
         modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
+        // Transparent to show the stage backdrop, so the text color must be set explicitly
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             TopAppBar(
                 title = {
@@ -195,7 +198,7 @@ fun CategoriesScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                    containerColor = Color.Transparent
                 )
             )
         },
@@ -261,19 +264,35 @@ fun CategoriesScreen(
 private fun CategoryTileCard(tile: CategoryTile, isPlaying: Boolean, onClick: () -> Unit) {
     val color = categoryColor(tile.colorIndex)
     val contentColor = contentColorOn(color)
+    // The playing tile lifts a little, so it is easy to see which category is on
+    val scale by animateFloatAsState(if (isPlaying) 1.03f else 1f, label = "tileScale")
     Card(
         onClick = onClick,
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = color, contentColor = contentColor),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = color,
+            contentColor = contentColor
+        ),
         border = if (isPlaying) BorderStroke(3.dp, Color.White) else null,
-        modifier = Modifier.fillMaxWidth().aspectRatio(1.15f)
+        modifier =
+        Modifier
+            .fillMaxWidth()
+            .aspectRatio(1.1f)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
     ) {
-        Box(Modifier.fillMaxSize().padding(16.dp)) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(16.dp)
+        ) {
             BasicText(
                 text = tile.category.name,
-                style = MaterialTheme.typography.titleLarge.copy(color = contentColor),
+                style = MaterialTheme.typography.headlineSmall.copy(color = contentColor),
                 maxLines = 2,
-                autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 24.sp),
+                autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 26.sp),
                 modifier = Modifier.align(Alignment.TopStart).fillMaxWidth()
             )
             Text(
@@ -285,16 +304,21 @@ private fun CategoryTileCard(tile: CategoryTile, isPlaying: Boolean, onClick: ()
                         R.string.categories_played_count_loading,
                         tile.playedCount
                     ),
-                style = MaterialTheme.typography.labelLarge,
-                color = contentColor.copy(alpha = 0.85f),
-                modifier = Modifier.align(Alignment.BottomStart)
+                style = MaterialTheme.typography.labelMedium,
+                color = contentColor,
+                modifier =
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .clip(RoundedCornerShape(50))
+                    .background(contentColor.copy(alpha = 0.16f))
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
             )
             if (isPlaying) {
                 Icon(
                     painter = painterResource(R.drawable.ic_ms_graphic_eq),
                     contentDescription = null,
                     tint = contentColor,
-                    modifier = Modifier.align(Alignment.BottomEnd)
+                    modifier = Modifier.align(Alignment.BottomEnd).size(28.dp)
                 )
             }
         }
@@ -307,13 +331,9 @@ private fun NowPlayingBar(
     isPaused: Boolean,
     onTogglePlayPause: () -> Unit
 ) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    BottomDock {
         Row(
-            modifier =
-            Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 20.dp, vertical = 16.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (nowPlaying == null) {
@@ -470,8 +490,10 @@ private fun ManageCategoriesSheet(
 }
 
 // The six category colors from the original design: blue, pink, yellow, brown, green, orange
+// The classic board-game colors (blue, pink, yellow, brown, green, orange) in the same order as
+// before, so they still match the board; only the shades are tuned to glow on the dark stage.
 private val CategoryColors =
-    listOf(0xFF1E90FF, 0xFFFF69B4, 0xFFE8E337, 0xFF964B00, 0xFF3B8132, 0xFFDC6601).map { Color(it) }
+    listOf(0xFF3B82F6, 0xFFEC4899, 0xFFFACC15, 0xFFA0652F, 0xFF22A55B, 0xFFF97316).map { Color(it) }
 
 private fun categoryColor(index: Int): Color = CategoryColors[index % CategoryColors.size]
 
@@ -482,7 +504,7 @@ private val PreviewCategories =
         Category(name = it, fileName = "", keyColumn = 3, valueColumn = 0)
     }
 
-@Preview(showBackground = true, backgroundColor = 0xFF121212, heightDp = 800)
+@Preview(showBackground = true, backgroundColor = 0xFF0E0B14, heightDp = 800)
 @Composable
 private fun CategoriesScreenPreview() {
     MusikQuizTheme {

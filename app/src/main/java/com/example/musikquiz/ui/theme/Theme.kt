@@ -1,56 +1,44 @@
 package com.example.musikquiz.ui.theme
 
-import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
-)
-
-private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-     */
-)
+// The app has a dark brand look, so it always uses this scheme (no light theme or wallpaper colors).
+private val MusikQuizColorScheme =
+    darkColorScheme(
+        primary = Lavender,
+        onPrimary = Ink,
+        primaryContainer = Color(0xFF3C3A5A),
+        onPrimaryContainer = Lavender,
+        secondary = LavenderBlue,
+        onSecondary = Ink,
+        secondaryContainer = Color(0xFF2E2D45),
+        onSecondaryContainer = Lavender,
+        tertiary = Gold,
+        onTertiary = Color(0xFF2B2300),
+        tertiaryContainer = Color(0xFF4A3F00),
+        onTertiaryContainer = Color(0xFFFFE97A),
+        background = Background,
+        onBackground = OnSurface,
+        surface = Background,
+        onSurface = OnSurface,
+        surfaceVariant = SurfaceHigh,
+        onSurfaceVariant = OnSurfaceMuted,
+        surfaceContainerLowest = SurfaceLowest,
+        surfaceContainerLow = SurfaceLow,
+        surfaceContainer = SurfaceMid,
+        surfaceContainerHigh = SurfaceHigh,
+        surfaceContainerHighest = SurfaceHighest,
+        outline = Outline,
+        outlineVariant = OutlineMuted
+    )
 
 @Composable
-fun MusikQuizTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
-    content: @Composable () -> Unit
-) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
-
+fun MusikQuizTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = MusikQuizColorScheme,
         typography = Typography,
         content = content
     )

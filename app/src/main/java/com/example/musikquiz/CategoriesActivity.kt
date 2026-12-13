@@ -61,6 +61,7 @@ class CategoriesActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_categories)
+        applySystemBarInsets()
 
         answerTitleTextView = findViewById(R.id.answerTitleTextView)
         playPauseButton = findViewById(R.id.play_pause_button)
@@ -235,30 +236,26 @@ class CategoriesActivity : ComponentActivity() {
         }
     }
 
-    private fun convertToSpotifyUri(link: String): String? {
-        return when {
-            link.startsWith("spotify:track:") -> link
-            link.contains("open.spotify.com/track/") -> {
-                val idPart = link.split("track/").last().split("?").firstOrNull()
-                idPart?.let { "spotify:track:$it" }
-            }
-            link.startsWith("https://open.spotify.com/") -> {
-                val uriPart = link.split("/").last().split("?").firstOrNull()
-                uriPart?.let { "spotify:track:$it" }
-            }
-            else -> null
+    private fun convertToSpotifyUri(link: String): String? = when {
+        link.startsWith("spotify:track:") -> link
+        link.contains("open.spotify.com/track/") -> {
+            val idPart = link.split("track/").last().split("?").firstOrNull()
+            idPart?.let { "spotify:track:$it" }
         }
+        link.startsWith("https://open.spotify.com/") -> {
+            val uriPart = link.split("/").last().split("?").firstOrNull()
+            uriPart?.let { "spotify:track:$it" }
+        }
+        else -> null
     }
 
-    private fun convertToSpotifyUrl(uri: String): String? {
-        return when {
-            uri.startsWith("spotify:track:") -> {
-                val id = uri.split(":").lastOrNull()
-                id?.let { "https://open.spotify.com/track/$it" }
-            }
-            uri.startsWith("https://open.spotify.com/") -> uri
-            else -> null
+    private fun convertToSpotifyUrl(uri: String): String? = when {
+        uri.startsWith("spotify:track:") -> {
+            val id = uri.split(":").lastOrNull()
+            id?.let { "https://open.spotify.com/track/$it" }
         }
+        uri.startsWith("https://open.spotify.com/") -> uri
+        else -> null
     }
 
     private fun resetAllPlayedSongs() {
@@ -299,17 +296,15 @@ class CategoriesActivity : ComponentActivity() {
         SpotifyAppRemote.disconnect(spotifyAppRemote)
     }
 
-    private fun loadCategoriesFromJson(): List<Category> {
-        return try {
-            val input: InputStream = assets.open("categories.json")
-            val json = input.bufferedReader().use { it.readText() }
-            val gson = Gson()
-            val type = object : TypeToken<List<Category>>() {}.type
-            gson.fromJson(json, type)
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to load categories.json", e)
-            emptyList()
-        }
+    private fun loadCategoriesFromJson(): List<Category> = try {
+        val input: InputStream = assets.open("categories.json")
+        val json = input.bufferedReader().use { it.readText() }
+        val gson = Gson()
+        val type = object : TypeToken<List<Category>>() {}.type
+        gson.fromJson(json, type)
+    } catch (e: Exception) {
+        Log.e(TAG, "Failed to load categories.json", e)
+        emptyList()
     }
 
     private fun saveEnabledCategoriesToPrefs() {

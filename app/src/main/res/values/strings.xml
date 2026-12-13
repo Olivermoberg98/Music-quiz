@@ -1,6 +1,19 @@
 <resources>
     <string name="app_name">MusikQuiz</string>
-    <string name="main_header">Olivers Musikquiz</string>
+    <string name="main_header">Olivers musikquiz</string>
     <string name="scan_button">Scan Card</string>
     <string name="play_pause_button_desc">Play or pause the current track</string>
+
+    <!-- Main menu -->
+    <string name="menu_subtitle">Välj ett spelläge</string>
+    <string name="mode_hitster_title">Hitster</string>
+    <string name="mode_hitster_description">Skanna ett kort och gissa året</string>
+    <string name="mode_categories_title">Kategorier</string>
+    <string name="mode_categories_description">Välj en kategori och gissa låten</string>
+    <string name="mode_duel_title">Duell</string>
+    <string name="mode_duel_description">Lag mot lag – vem känner igen flest låtar?</string>
+    <string name="spotify_login">Logga in med Spotify</string>
+    <string name="spotify_login_hint">Krävs för Hitster och Duell</string>
+    <string name="spotify_logged_in">Inloggad på Spotify</string>
+    <string name="spotify_login_failed">Inloggningen misslyckades: %1$s</string>
 </resources>

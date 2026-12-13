@@ -79,6 +79,7 @@ class DuelActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_duel)
+        applySystemBarInsets()
 
         counterTextView = findViewById(R.id.songCounterTextView)
         newGameButton = findViewById(R.id.newGameButton)

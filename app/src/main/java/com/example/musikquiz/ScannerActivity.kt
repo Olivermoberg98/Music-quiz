@@ -18,6 +18,7 @@ class ScannerActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.scanner_activity)
+        applySystemBarInsets()
 
         barcodeView = findViewById(R.id.barcode_scanner)
         barcodeView.statusView?.visibility = View.GONE

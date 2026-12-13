@@ -68,6 +68,7 @@ class HitsterActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_hitster)
+        applySystemBarInsets()
 
         artistNameTextView = findViewById(R.id.artistNameTextView)
         songNameTextView = findViewById(R.id.songNameTextView)
@@ -115,14 +116,13 @@ class HitsterActivity : ComponentActivity() {
         }
     }
 
-    private fun convertToSpotifyUri(link: String): String {
-        return if (link.startsWith("https://open.spotify.com/")) {
+    private fun convertToSpotifyUri(link: String): String =
+        if (link.startsWith("https://open.spotify.com/")) {
             val uriPart = link.split("/").last().split("?").first()
             "spotify:track:$uriPart"
         } else {
             link
         }
-    }
 
     private fun openSpotify(uri: String) {
         connectToSpotifyAppRemote {

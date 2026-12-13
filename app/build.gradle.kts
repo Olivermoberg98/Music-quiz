@@ -63,6 +63,7 @@ dependencies {
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
+    implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.activity)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
@@ -71,7 +72,8 @@ dependencies {
     androidTestImplementation(libs.androidx.ui.test.junit4)
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
-    implementation(files("D:/android-sdk/app-remote-lib/spotify-app-remote-release-0.8.0.aar"))
+    // Spotify App Remote SDK (not on Maven): bundled in app/libs, see app/libs/README.md
+    implementation(files("libs/spotify-app-remote-release-0.8.0.aar"))
     // Adding Spotify dependencies
     implementation(libs.spotify.auth)
     implementation(libs.gson)

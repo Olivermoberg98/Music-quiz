@@ -22,18 +22,6 @@
         android:theme="@style/Theme.MusikQuiz"
         tools:targetApi="31">
         <activity
-            android:name=".DuelActivity"
-            android:screenOrientation="portrait"
-            android:exported="false" />
-        <activity
-            android:name=".CategoriesActivity"
-            android:screenOrientation="portrait"
-            android:exported="false" />
-        <activity
-            android:name=".HitsterActivity"
-            android:screenOrientation="portrait"
-            android:exported="false" />
-        <activity
             android:name=".MainActivity"
             android:exported="true"
             android:screenOrientation="portrait"

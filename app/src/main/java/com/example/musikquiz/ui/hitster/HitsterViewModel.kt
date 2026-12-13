@@ -4,7 +4,6 @@ import android.app.Application
 import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.example.musikquiz.R
 import com.example.musikquiz.data.HitsterRepository
@@ -56,12 +55,10 @@ sealed interface HitsterEffect {
     data class ShowMessage(@param:StringRes val message: Int) : HitsterEffect
 }
 
-class HitsterViewModel(application: Application, savedStateHandle: SavedStateHandle) :
+/** [accessToken] is the Web API token from the main menu; null if the user didn't log in. */
+class HitsterViewModel(application: Application, private val accessToken: String?) :
     AndroidViewModel(application) {
     private val repository = HitsterRepository(application)
-
-    /** Passed from the main menu as an Intent extra; null if the user didn't log in. */
-    private val accessToken: String? = savedStateHandle["ACCESS_TOKEN"]
 
     private val _uiState = MutableStateFlow(HitsterUiState())
     val uiState: StateFlow<HitsterUiState> = _uiState.asStateFlow()

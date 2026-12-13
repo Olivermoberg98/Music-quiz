@@ -3,7 +3,6 @@ package com.example.musikquiz.ui.duel
 import android.app.Application
 import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.example.musikquiz.R
 import com.example.musikquiz.data.DuelRepository
@@ -75,12 +74,10 @@ sealed interface DuelEffect {
     data class TeamRemoved(val displayName: String) : DuelEffect
 }
 
-class DuelViewModel(application: Application, savedStateHandle: SavedStateHandle) :
+/** [accessToken] is the Web API token from the main menu; null if the user didn't log in. */
+class DuelViewModel(application: Application, private val accessToken: String?) :
     AndroidViewModel(application) {
     private val repository = DuelRepository(application)
-
-    /** Passed from the main menu as an Intent extra; null if the user didn't log in. */
-    private val accessToken: String? = savedStateHandle["ACCESS_TOKEN"]
 
     private val _uiState = MutableStateFlow(DuelUiState())
     val uiState: StateFlow<DuelUiState> = _uiState.asStateFlow()

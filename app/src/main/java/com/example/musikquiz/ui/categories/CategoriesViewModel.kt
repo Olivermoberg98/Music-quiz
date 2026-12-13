@@ -72,8 +72,18 @@ class CategoriesViewModel(application: Application) : AndroidViewModel(applicati
             val all = repository.loadCategories()
             played = repository.loadPlayed(all.map { it.name }).toMutableMap()
             val enabled = repository.loadEnabled(all, REQUIRED_CATEGORY_COUNT)
+            // The answer bar shows the last song again after leaving the screen or the app
+            val nowPlaying =
+                repository.loadNowPlaying()?.let { (name, colorIndex, answer) ->
+                    NowPlaying(name, colorIndex, answer)
+                }
             _uiState.update {
-                it.copy(isLoading = false, allCategories = all, enabledNames = enabled)
+                it.copy(
+                    isLoading = false,
+                    allCategories = all,
+                    enabledNames = enabled,
+                    nowPlaying = nowPlaying
+                )
             }
             refreshTiles()
             if (all.isEmpty()) send(CategoriesEffect.ShowMessage(R.string.categories_none_found))
@@ -133,16 +143,14 @@ class CategoriesViewModel(application: Application) : AndroidViewModel(applicati
         repository.savePlayed(played)
         val colorIndex =
             _uiState.value.tiles.firstOrNull { it.category == track.category }?.colorIndex ?: 0
-        _uiState.update {
-            it.copy(
-                nowPlaying =
-                NowPlaying(
-                    categoryName = track.category.name,
-                    colorIndex = colorIndex,
-                    answer = songs[track.category.name]?.get(track.url).orEmpty()
-                )
+        val nowPlaying =
+            NowPlaying(
+                categoryName = track.category.name,
+                colorIndex = colorIndex,
+                answer = songs[track.category.name]?.get(track.url).orEmpty()
             )
-        }
+        _uiState.update { it.copy(nowPlaying = nowPlaying) }
+        repository.saveNowPlaying(nowPlaying.categoryName, nowPlaying.colorIndex, nowPlaying.answer)
         refreshTiles()
     }
 

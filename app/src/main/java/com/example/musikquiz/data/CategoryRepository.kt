@@ -9,6 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.apache.poi.ss.usermodel.DataFormatter
 import org.apache.poi.ss.usermodel.WorkbookFactory
+import org.json.JSONObject
 
 /**
  * Category definitions (assets/categories.json), their .xlsx song files in assets and the
@@ -86,6 +87,26 @@ class CategoryRepository(context: Context) {
         }
     }
 
+    /** The answer bar's last song: category name, its tile color index and the answer. */
+    fun loadNowPlaying(): Triple<String, Int, String>? = try {
+        enabledPrefs.getString(KEY_NOW_PLAYING, null)?.let {
+            val json = JSONObject(it)
+            Triple(json.getString("category"), json.getInt("colorIndex"), json.getString("answer"))
+        }
+    } catch (e: Exception) {
+        Log.e(TAG, "Could not read the saved answer", e)
+        null
+    }
+
+    fun saveNowPlaying(categoryName: String, colorIndex: Int, answer: String) {
+        val json =
+            JSONObject()
+                .put("category", categoryName)
+                .put("colorIndex", colorIndex)
+                .put("answer", answer)
+        enabledPrefs.edit().putString(KEY_NOW_PLAYING, json.toString()).apply()
+    }
+
     fun savePlayed(played: Map<String, Set<String>>) {
         val editor = playedPrefs.edit()
         played.forEach { (name, urls) ->
@@ -99,5 +120,6 @@ class CategoryRepository(context: Context) {
     private companion object {
         const val TAG = "CategoryRepository"
         const val KEY_ENABLED = "enabled_categories"
+        const val KEY_NOW_PLAYING = "now_playing"
     }
 }

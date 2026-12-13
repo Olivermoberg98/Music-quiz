@@ -1,6 +1,7 @@
 import subprocess
 import sys
 import os
+import re
 
 # Function to install a package using pip
 def install_package(package):
@@ -12,17 +13,21 @@ except ImportError:
     install_package('PyPDF2')
     import PyPDF2
 
-# Helper function to get the PDF filenames from a folder
+# Helper function to get the PDF filenames from a folder, in natural order
+# (page_2 before page_10, so the final merged PDF is in page order)
 def get_pdf_files(folder):
-    return [f for f in os.listdir(folder) if f.endswith('.pdf')]
+    return sorted((f for f in os.listdir(folder) if f.endswith('.pdf')), key=natural_sort_key)
+
+def natural_sort_key(name):
+    return [int(part) if part.isdigit() else part.lower() for part in re.split(r'(\d+)', name)]
 
 # Merge PDFs from the two folders
 def merge_pdfs(frontside_folder, backside_folder, output_folder):
     os.makedirs(output_folder, exist_ok=True)
 
     # Get lists of PDFs from both folders
-    frontside_pdfs = sorted(get_pdf_files(frontside_folder))
-    backside_pdfs = sorted(get_pdf_files(backside_folder))
+    frontside_pdfs = get_pdf_files(frontside_folder)
+    backside_pdfs = get_pdf_files(backside_folder)
 
     # Check if both folders have the same number of PDFs
     if len(frontside_pdfs) != len(backside_pdfs):
@@ -72,7 +77,7 @@ def merge_all_pdfs(folder, output_path):
     pdf_writer = PyPDF2.PdfWriter()
 
     # Get a list of all PDF files in the folder
-    pdf_files = sorted(get_pdf_files(folder))
+    pdf_files = get_pdf_files(folder)
 
     # Append each PDF to the writer object
     for pdf_file in pdf_files:

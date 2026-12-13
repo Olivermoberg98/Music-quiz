@@ -26,11 +26,6 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
 import java.io.IOException
-import android.content.ComponentName
-import android.content.Context
-import android.content.Intent
-import android.content.ServiceConnection
-import android.os.IBinder
 import android.view.Gravity
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
@@ -44,24 +39,6 @@ import androidx.core.content.res.ResourcesCompat
 data class TrackInfo(val id: String, val name: String, val uri: String, val artists: List<String>)
 
 class DuelActivity : ComponentActivity() {
-
-    private var spotifyService: SpotifyService? = null
-    private var isBound = false
-
-    private val connection = object : ServiceConnection {
-        override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
-            val binder = service as SpotifyService.LocalBinder
-            spotifyService = binder.getService()
-            spotifyService?.initialize(CLIENT_ID, REDIRECT_URI)
-            spotifyService?.connectSpotify()
-            isBound = true
-        }
-
-        override fun onServiceDisconnected(name: ComponentName?) {
-            spotifyService = null
-            isBound = false
-        }
-    }
 
     private var spotifyAppRemote: SpotifyAppRemote? = null
 
@@ -85,6 +62,7 @@ class DuelActivity : ComponentActivity() {
 
     private lateinit var playlistId: String
     private var accessToken: String? = null
+    private val httpClient = OkHttpClient()
     private var songsPlayedInCurrentRound = 0
 
     private val playedSongs = mutableSetOf<String>()
@@ -172,9 +150,6 @@ class DuelActivity : ComponentActivity() {
         connectToSpotifyAppRemote()
         loadPlayedSongs()
 
-        val intent = Intent(this, SpotifyService::class.java)
-        bindService(intent, connection, Context.BIND_AUTO_CREATE)
-
         addTeamInput()
     }
 
@@ -256,14 +231,23 @@ class DuelActivity : ComponentActivity() {
     }
 
     private fun fetchPlaylistTracks() {
-        val url = "https://api.spotify.com/v1/playlists/$playlistId/tracks"
-        val client = OkHttpClient()
+        val token = accessToken
+        if (token.isNullOrEmpty()) {
+            Toast.makeText(this, "Logga in med Spotify på startsidan först", Toast.LENGTH_LONG).show()
+            return
+        }
+        val firstPageUrl = "https://api.spotify.com/v1/playlists/$playlistId/tracks?limit=100"
+        fetchPlaylistPage(firstPageUrl, token, mutableListOf())
+    }
+
+    // Fetches one page of playlist tracks and follows "next" until the whole playlist is loaded.
+    private fun fetchPlaylistPage(url: String, token: String, collected: MutableList<TrackInfo>) {
         val request = Request.Builder()
             .url(url)
-            .addHeader("Authorization", "Bearer $accessToken")
+            .addHeader("Authorization", "Bearer $token")
             .build()
 
-        client.newCall(request).enqueue(object : okhttp3.Callback {
+        httpClient.newCall(request).enqueue(object : okhttp3.Callback {
             override fun onFailure(call: okhttp3.Call, e: IOException) {
                 Log.e(TAG, "Failed to fetch playlist tracks", e)
                 runOnUiThread {
@@ -289,15 +273,15 @@ class DuelActivity : ComponentActivity() {
                     try {
                         val jsonObject = JSONObject(responseBody)
                         val tracksArray = jsonObject.getJSONArray("items")
-                        allTracks.clear()
 
                         for (i in 0 until tracksArray.length()) {
-                            val trackObject = tracksArray.getJSONObject(i).getJSONObject("track")
+                            // Skip removed/unavailable items, podcast episodes and local files
+                            val trackObject = tracksArray.getJSONObject(i).optJSONObject("track") ?: continue
+                            if (trackObject.optString("type") != "track" || trackObject.isNull("id")) continue
+
                             val trackId = trackObject.getString("id")
                             val trackName = trackObject.getString("name")
                             val trackUri = trackObject.getString("uri")
-                            //val artistName = trackObject.getJSONArray("artists").getJSONObject(0)
-                                //.getString("name")
                             val artistsArray = trackObject.getJSONArray("artists")
                             val artists = mutableListOf<String>()
 
@@ -305,13 +289,21 @@ class DuelActivity : ComponentActivity() {
                                 artists.add(artistsArray.getJSONObject(j).getString("name"))
                             }
 
-                            allTracks.add(TrackInfo(trackId, trackName, trackUri, artists))
+                            collected.add(TrackInfo(trackId, trackName, trackUri, artists))
+                        }
+
+                        val nextUrl = if (jsonObject.isNull("next")) null else jsonObject.getString("next")
+                        if (nextUrl != null) {
+                            fetchPlaylistPage(nextUrl, token, collected)
+                            return
                         }
 
                         runOnUiThread {
+                            allTracks.clear()
+                            allTracks.addAll(collected)
                             Toast.makeText(
                                 this@DuelActivity,
-                                "Playlist tracks loaded",
+                                "Playlist tracks loaded (${collected.size})",
                                 Toast.LENGTH_SHORT
                             ).show()
                         }
@@ -760,24 +752,12 @@ class DuelActivity : ComponentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        if (isBound) {
-            unbindService(connection)
-            isBound = false
-        }
-    }
-
-    override fun onStart() {
-        super.onStart()
-        if (isBound) {
-            spotifyService?.connectSpotify()
-        }
+        spotifyAppRemote?.let { SpotifyAppRemote.disconnect(it) }
+        spotifyAppRemote = null
     }
 
     override fun onStop() {
         super.onStop()
         savePlayedSongs()
-        if (isBound) {
-            spotifyService?.disconnectSpotify()
-        }
     }
 }

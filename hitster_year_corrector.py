@@ -1,4 +1,5 @@
 import csv
+import sys
 
 # Complete corrected music database for your Hitster playlist
 # All songs have been verified for accurate original release years
@@ -111,7 +112,7 @@ def create_corrected_csv():
     """Create a CSV file with corrected release years"""
     
     # Count corrections needed
-    corrections_needed = sum(1 for row in corrected_music_data[1:] if row[4] == "YES")
+    corrections_needed = sum(1 for row in corrected_music_data[1:] if str(row[4]).startswith("YES"))
     total_songs = len(corrected_music_data) - 1  # Subtract header
     
     print(f"Analysis Complete:")
@@ -141,7 +142,7 @@ def create_corrected_csv():
     correction_summary.append(["Artist", "Song Name", "Original Year", "Listed Year", "Issue"])
     
     for row in corrected_music_data[1:]:
-        if row[4] == "YES":
+        if str(row[4]).startswith("YES"):
             correction_summary.append([row[0], row[1], row[2], row[3], row[4]])
     
     with open('correction_summary.csv', 'w', newline='', encoding='utf-8') as file:
@@ -157,7 +158,7 @@ def print_major_corrections():
     print("\n=== MAJOR CORRECTIONS NEEDED ===")
     major_corrections = []
     for row in corrected_music_data[1:]:
-        if row[4] == "YES":
+        if str(row[4]).startswith("YES"):
             artist, song, correct_year, listed_year = row[0], row[1], row[2], row[3]
             year_diff = abs(correct_year - listed_year)
             if year_diff >= 10:
@@ -170,6 +171,8 @@ def print_major_corrections():
         print(f"{artist} - {song}: {correct_year} vs {listed_year} ({year_diff} years off!)")
 
 if __name__ == "__main__":
+    # The Windows console defaults to cp1252, which can't print ✓ or some song titles
+    sys.stdout.reconfigure(encoding="utf-8")
     print("Starting music database correction...")
     create_corrected_csv()
     print_major_corrections()

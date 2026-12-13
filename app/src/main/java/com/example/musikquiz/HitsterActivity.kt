@@ -29,6 +29,7 @@ class HitsterActivity : ComponentActivity() {
     private var spotifyAppRemote: SpotifyAppRemote? = null
     private var playerStateSubscription: Subscription<PlayerState>? = null
     private var accessToken: String? = null
+    private var loginHintShown = false
 
     private lateinit var artistNameTextView: TextView
     private lateinit var songNameTextView: TextView
@@ -195,13 +196,22 @@ class HitsterActivity : ComponentActivity() {
     }
 
     private fun fetchTrackDetails(uri: String) {
+        val token = accessToken
+        if (token.isNullOrEmpty()) {
+            // Called on every player state change, so only show the hint once
+            if (!loginHintShown) {
+                loginHintShown = true
+                Toast.makeText(this, "Logga in med Spotify på startsidan för att se årtalet", Toast.LENGTH_LONG).show()
+            }
+            return
+        }
         val trackId = uri.split(":").last()
         val url = "https://api.spotify.com/v1/tracks/$trackId"
 
         val client = OkHttpClient()
         val request = Request.Builder()
             .url(url)
-            .addHeader("Authorization", "Bearer $accessToken")
+            .addHeader("Authorization", "Bearer $token")
             .build()
 
         client.newCall(request).enqueue(object : okhttp3.Callback {
@@ -215,14 +225,15 @@ class HitsterActivity : ComponentActivity() {
                     return
                 }
 
-                val responseBody = response.body?.string()
-                if (responseBody != null) {
-                    val jsonObject = JSONObject(responseBody)
-                    val releaseDate = jsonObject.getJSONObject("album").getString("release_date")
-
+                val responseBody = response.body?.string() ?: return
+                try {
+                    val releaseDate = JSONObject(responseBody).getJSONObject("album").getString("release_date")
                     runOnUiThread {
-                        releaseYearTextView.text = "${releaseDate.substring(0, 4)}"
+                        releaseYearTextView.text = releaseDate.take(4)
                     }
+                } catch (e: Exception) {
+                    // An exception here would crash the app (OkHttp callback thread)
+                    Log.e(TAG, "Error parsing track details", e)
                 }
             }
         })

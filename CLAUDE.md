@@ -13,10 +13,10 @@ Two parts: an Android app (`app/`, Kotlin, single Gradle module) that plays Spot
 - Build: `gradlew.bat assembleDebug` / `installDebug`. Needs JDK 17 (Android Studio's bundled JBR).
 - The Spotify App Remote SDK is a local file with an absolute path: `D:/android-sdk/app-remote-lib/spotify-app-remote-release-0.8.0.aar` (`app/build.gradle.kts`). The build fails on any machine without it.
 - Playback goes through App Remote, so the Spotify app must be installed and logged in on the device; it cannot be verified from the command line.
-- Auth: `MainActivity` uses the Spotify auth library with response type `TOKEN`, scope `streaming`, redirect `musikquiz://callback` (the one registered in the Spotify dashboard). The access token is passed to other activities as Intent extra `"ACCESS_TOKEN"` and is not persisted. Web API calls (OkHttp) are in `HitsterActivity` (`GET /v1/tracks/{id}` for release year) and `DuelActivity` (`GET /v1/playlists/{id}/tracks`, first page only).
+- Auth: `MainActivity` uses the Spotify auth library with response type `TOKEN`, scope `streaming`, redirect `musikquiz://callback` (the one registered in the Spotify dashboard). Auth 1.2.6 returns the result via its own `LoginActivity` (`onActivityResult`) — no redirect activity or manifest placeholders needed. The access token is passed to other activities as Intent extra `"ACCESS_TOKEN"` and is not persisted; it is null if the user skipped login, so check before Web API calls. Web API calls (OkHttp) are in `HitsterActivity` (`GET /v1/tracks/{id}` for release year) and `DuelActivity` (`GET /v1/playlists/{id}/tracks`, paginated via `next`).
 - UI is XML layouts + `findViewById`. Compose is enabled in Gradle and `ui/theme/` exists but is unused — don't add Compose code without asking.
-- Each activity opens its own `SpotifyAppRemote.connect` in `onStart` and disconnects in `onStop`. `SpotifyService` is not registered in the manifest, so binding to it does nothing.
-- Known stale code: `SpotifyAuthActivity.kt` declares `package com.example.spotifysdktest` (wrong package), and its manifest intent-filter uses the old scheme `oliversspotifysdktesting`. Not part of the working login flow.
+- Each activity opens its own `SpotifyAppRemote.connect` and must disconnect it when done (there is no shared connection/service).
+- Exceptions thrown inside OkHttp callbacks crash the app — wrap JSON parsing in try/catch.
 - Hitster QR scanning (ZXing, incl. flashlight toggle) lives in `ScannerActivity`.
 - Tests under `app/src/test` and `app/src/androidTest` are template stubs only.
 
@@ -31,7 +31,7 @@ Two parts: an Android app (`app/`, Kotlin, single Gradle module) that plays Spot
 - Card pipeline: run from inside `createCards/` (all paths are relative): `cd createCards && python main.py`. Edit `playlist_url`, `category`, `version` in `main.py`. Steps 2–5 (QR codes, front, back, merged PDF) are commented out — uncomment as needed. Output goes to `createCards/<category>_<version>/`.
 - `get_spotify_track_data.py` exits at import time if the env vars are missing.
 - `world_playlist.py` (`spotify-create` etc.) uses SpotifyOAuth with redirect `http://localhost:8888/callback`; Spotify may reject `localhost` and require `http://127.0.0.1:8888/callback` (must match the dashboard).
-- `hitster_year_corrector.py` / `music_database_corrector.py`: hardcoded song lists → CSV. Known bug: `row[4] == "YES"` never matches values like `"YES - Original from 1970"`, so summaries are empty. `music_database_corrector.py` runs on import (no `__main__` guard).
+- `hitster_year_corrector.py` / `music_database_corrector.py`: hardcoded song lists → CSV (`corrected_*.csv`, `correction_summary.csv`) written to the current directory. The flag column holds values like `"YES - Original from 1970"`, so match with `startswith("YES")`.
 
 ## Linting
 - Kotlin: `gradlew.bat ktlintCheck` (`ktlintFormat` auto-fixes). Rules configured in `.editorconfig` (android_studio style).

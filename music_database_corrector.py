@@ -288,7 +288,7 @@ def create_corrected_csv():
     """Create a CSV file with corrected release years"""
     
     # Count corrections needed
-    corrections_needed = sum(1 for row in corrected_music_data[1:] if row[4] == "YES")
+    corrections_needed = sum(1 for row in corrected_music_data[1:] if str(row[4]).startswith("YES"))
     total_songs = len(corrected_music_data) - 1  # Subtract header
     
     print(f"Analysis Complete:")
@@ -318,7 +318,7 @@ def create_corrected_csv():
     correction_summary.append(["Artist", "Song Name", "Original Year", "Listed Year", "Issue"])
     
     for row in corrected_music_data[1:]:
-        if row[4] == "YES":
+        if str(row[4]).startswith("YES"):
             correction_summary.append([row[0], row[1], row[2], row[3], row[4]])
     
     with open('correction_summary.csv', 'w', newline='', encoding='utf-8') as file:
@@ -341,10 +341,10 @@ def print_major_corrections():
     ]
 
 
-"""Main function to run the music database correction"""
-print("Starting music database correction...")
+if __name__ == "__main__":
+    print("Starting music database correction...")
 
-# Create the corrected CSV
-create_corrected_csv()
+    # Create the corrected CSV
+    create_corrected_csv()
 
-print("\nMusic database correction completed successfully!")
+    print("\nMusic database correction completed successfully!")

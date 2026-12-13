@@ -111,7 +111,8 @@ def create_card_image(qr_image_filename, card_number):
 # Arrange cards on A4 sheets with spacing and multiple pages
 def arrange_cards_on_a4(output_folder, qr_image_folder):
     # Load QR code image files
-    qr_image_files = [f for f in os.listdir(qr_image_folder) if os.path.isfile(os.path.join(qr_image_folder, f))]
+    # Sorted so card backs line up with the fronts (qrcode_001.png, qrcode_002.png, ... = spreadsheet row order)
+    qr_image_files = sorted(f for f in os.listdir(qr_image_folder) if os.path.isfile(os.path.join(qr_image_folder, f)))
     if not qr_image_files:
         print("No QR code images found in the folder.")
         return

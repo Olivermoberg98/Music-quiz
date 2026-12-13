@@ -1,8 +1,9 @@
 import os
 import sys
+
+import pandas as pd
 import spotipy
 from spotipy.oauth2 import SpotifyClientCredentials
-import pandas as pd
 
 # Spotify API credentials are read from environment variables (never commit them):
 #   SPOTIPY_CLIENT_ID and SPOTIPY_CLIENT_SECRET

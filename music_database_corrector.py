@@ -1,5 +1,4 @@
 import csv
-import pandas as pd
 
 # Complete corrected music database with all 254 songs
 corrected_music_data = [
@@ -291,7 +290,7 @@ def create_corrected_csv():
     corrections_needed = sum(1 for row in corrected_music_data[1:] if str(row[4]).startswith("YES"))
     total_songs = len(corrected_music_data) - 1  # Subtract header
     
-    print(f"Analysis Complete:")
+    print("Analysis Complete:")
     print(f"Total songs analyzed: {total_songs}")
     print(f"Corrections needed: {corrections_needed}")
     print(f"Percentage requiring correction: {corrections_needed/total_songs*100:.1f}%")
@@ -311,7 +310,7 @@ def create_corrected_csv():
         writer = csv.writer(file)
         writer.writerows(final_data)
     
-    print(f"\nCorrected database saved as 'corrected_music_database.csv'")
+    print("\nCorrected database saved as 'corrected_music_database.csv'")
     
     # Also create a summary of corrections
     correction_summary = []
@@ -325,7 +324,7 @@ def create_corrected_csv():
         writer = csv.writer(file)
         writer.writerows(correction_summary)
     
-    print(f"Correction summary saved as 'correction_summary.csv'")
+    print("Correction summary saved as 'correction_summary.csv'")
     
     return final_data
 
@@ -339,6 +338,8 @@ def print_major_corrections():
         ("The Smiths", "How Soon Is Now?", "1984", "1998", "14 years off!"),
         ("Billy Joel", "Piano Man", "1973", "2000", "27 years off!"),
     ]
+    for artist, song, correct_year, listed_year, note in major_corrections:
+        print(f"{artist} - {song}: {correct_year} vs {listed_year} ({note})")
 
 
 if __name__ == "__main__":

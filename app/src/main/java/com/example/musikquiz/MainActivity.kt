@@ -14,9 +14,6 @@ import com.spotify.sdk.android.auth.AuthorizationResponse
 
 class MainActivity : ComponentActivity() {
 
-    private val REQUEST_CODE = 1337
-    private val REDIRECT_URI = "musikquiz://callback"
-    private val CLIENT_ID = "fa6a760e4e794ecb8c642e8d3de00b50"
     private var spotifyAppRemote: SpotifyAppRemote? = null
     private var accessToken: String? = null
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -47,7 +44,11 @@ class MainActivity : ComponentActivity() {
 
         val loginButton: Button = findViewById(R.id.login_button)
         loginButton.setOnClickListener {
-            val builder = AuthorizationRequest.Builder(CLIENT_ID, AuthorizationResponse.Type.TOKEN, REDIRECT_URI)
+            val builder = AuthorizationRequest.Builder(
+                CLIENT_ID,
+                AuthorizationResponse.Type.TOKEN,
+                REDIRECT_URI
+            )
             builder.setScopes(arrayOf("streaming"))
             val request = builder.build()
             AuthorizationClient.openLoginActivity(this, REQUEST_CODE, request)
@@ -84,19 +85,29 @@ class MainActivity : ComponentActivity() {
     private fun connectToSpotifyAppRemote() {
         val connectionParams = ConnectionParams.Builder(CLIENT_ID)
             .setRedirectUri(REDIRECT_URI)
-            //.setAccessToken(accessToken)
+            // .setAccessToken(accessToken)
             .showAuthView(true)
             .build()
 
-        SpotifyAppRemote.connect(this, connectionParams, object : Connector.ConnectionListener {
-            override fun onConnected(appRemote: SpotifyAppRemote) {
-                spotifyAppRemote = appRemote
-                Log.d("MainActivity", "Connected to Spotify App Remote!")
-            }
+        SpotifyAppRemote.connect(
+            this,
+            connectionParams,
+            object : Connector.ConnectionListener {
+                override fun onConnected(appRemote: SpotifyAppRemote) {
+                    spotifyAppRemote = appRemote
+                    Log.d("MainActivity", "Connected to Spotify App Remote!")
+                }
 
-            override fun onFailure(throwable: Throwable) {
-                Log.e("MainActivity", "Failed to connect to Spotify App Remote", throwable)
+                override fun onFailure(throwable: Throwable) {
+                    Log.e("MainActivity", "Failed to connect to Spotify App Remote", throwable)
+                }
             }
-        })
+        )
+    }
+
+    companion object {
+        private const val REQUEST_CODE = 1337
+        private const val REDIRECT_URI = "musikquiz://callback"
+        private const val CLIENT_ID = "fa6a760e4e794ecb8c642e8d3de00b50"
     }
 }

@@ -1,7 +1,8 @@
-import subprocess
-import sys
 import os
 import re
+import subprocess
+import sys
+
 
 # Function to install a package using pip
 def install_package(package):
@@ -34,7 +35,7 @@ def merge_pdfs(frontside_folder, backside_folder, output_folder):
         raise ValueError("The number of PDFs in the frontside and backside folders must be the same.")
 
     # Merge PDFs from the two folders
-    for front_pdf, back_pdf in zip(frontside_pdfs, backside_pdfs):
+    for front_pdf, back_pdf in zip(frontside_pdfs, backside_pdfs, strict=True):
         front_pdf_path = os.path.join(frontside_folder, front_pdf)
         back_pdf_path = os.path.join(backside_folder, back_pdf)
         output_pdf_path = os.path.join(output_folder, f'merged_{front_pdf}')

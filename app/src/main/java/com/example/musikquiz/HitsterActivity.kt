@@ -19,10 +19,10 @@ import com.spotify.android.appremote.api.SpotifyAppRemote
 import com.spotify.protocol.client.Subscription
 import com.spotify.protocol.types.Image
 import com.spotify.protocol.types.PlayerState
+import java.io.IOException
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
-import java.io.IOException
 
 class HitsterActivity : ComponentActivity() {
 
@@ -45,21 +45,25 @@ class HitsterActivity : ComponentActivity() {
     }
 
     // Activity Result launcher
-    private val qrScannerLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == RESULT_OK) {
-            val scannedText = result.data?.getStringExtra("SCAN_RESULT")
-            if (scannedText != null) {
-                if (scannedText.startsWith("spotify:") || scannedText.startsWith("https://open.spotify.com/")) {
-                    val uri = convertToSpotifyUri(scannedText)
-                    startCountdown { openSpotify(uri) }
-                } else {
-                    Toast.makeText(this, "Not a valid Spotify link", Toast.LENGTH_SHORT).show()
+    private val qrScannerLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == RESULT_OK) {
+                val scannedText = result.data?.getStringExtra("SCAN_RESULT")
+                if (scannedText != null) {
+                    val isSpotifyLink =
+                        scannedText.startsWith("spotify:") ||
+                            scannedText.startsWith("https://open.spotify.com/")
+                    if (isSpotifyLink) {
+                        val uri = convertToSpotifyUri(scannedText)
+                        startCountdown { openSpotify(uri) }
+                    } else {
+                        Toast.makeText(this, "Not a valid Spotify link", Toast.LENGTH_SHORT).show()
+                    }
                 }
+            } else {
+                Toast.makeText(this, "Scan cancelled", Toast.LENGTH_SHORT).show()
             }
-        } else {
-            Toast.makeText(this, "Scan cancelled", Toast.LENGTH_SHORT).show()
         }
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -136,17 +140,21 @@ class HitsterActivity : ComponentActivity() {
             .showAuthView(true)
             .build()
 
-        SpotifyAppRemote.connect(this, connectionParams, object : Connector.ConnectionListener {
-            override fun onConnected(appRemote: SpotifyAppRemote) {
-                spotifyAppRemote = appRemote
-                Log.d(TAG, "Connected to Spotify App Remote!")
-                onConnected()
-            }
+        SpotifyAppRemote.connect(
+            this,
+            connectionParams,
+            object : Connector.ConnectionListener {
+                override fun onConnected(appRemote: SpotifyAppRemote) {
+                    spotifyAppRemote = appRemote
+                    Log.d(TAG, "Connected to Spotify App Remote!")
+                    onConnected()
+                }
 
-            override fun onFailure(throwable: Throwable) {
-                Log.e(TAG, "Failed to connect to Spotify App Remote", throwable)
+                override fun onFailure(throwable: Throwable) {
+                    Log.e(TAG, "Failed to connect to Spotify App Remote", throwable)
+                }
             }
-        })
+        )
     }
 
     private fun subscribeToPlayerState() {
@@ -201,7 +209,11 @@ class HitsterActivity : ComponentActivity() {
             // Called on every player state change, so only show the hint once
             if (!loginHintShown) {
                 loginHintShown = true
-                Toast.makeText(this, "Logga in med Spotify på startsidan för att se årtalet", Toast.LENGTH_LONG).show()
+                Toast.makeText(
+                    this,
+                    "Logga in med Spotify på startsidan för att se årtalet",
+                    Toast.LENGTH_LONG
+                ).show()
             }
             return
         }
@@ -227,7 +239,9 @@ class HitsterActivity : ComponentActivity() {
 
                 val responseBody = response.body?.string() ?: return
                 try {
-                    val releaseDate = JSONObject(responseBody).getJSONObject("album").getString("release_date")
+                    val releaseDate = JSONObject(
+                        responseBody
+                    ).getJSONObject("album").getString("release_date")
                     runOnUiThread {
                         releaseYearTextView.text = releaseDate.take(4)
                     }

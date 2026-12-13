@@ -2,6 +2,7 @@ import os
 import subprocess
 import sys
 
+
 # Function to install a package using pip
 def install_package(package):
     subprocess.check_call([sys.executable, "-m", "pip", "install", package])
@@ -20,10 +21,9 @@ except ImportError:
     import qrcode
 
 try:
-    import openpyxl  # openpyxl is needed for pandas to read .xlsx files
+    import openpyxl  # noqa: F401 -- needed by pandas to read .xlsx files
 except ImportError:
     install_package('openpyxl')
-    import openpyxl
 
 # Function to generate QR codes
 def generate_qr_codes(excel_file, url_column, output_folder):

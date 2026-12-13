@@ -1,6 +1,7 @@
-import pandas as pd
 import os
 from collections import defaultdict
+
+import pandas as pd
 
 # Define file paths and column names
 folder_paths = ["movies_v0", "movies_v1"]

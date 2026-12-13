@@ -1,7 +1,8 @@
+import math
+import os
 import subprocess
 import sys
-import os
-import math
+
 
 # Function to install a package using pip
 def install_package(package):
@@ -15,14 +16,12 @@ except ImportError:
     from PIL import Image, ImageDraw, ImageFont
 
 try:
-    from reportlab.pdfgen import canvas
-    from reportlab.lib.pagesizes import A4
     from reportlab.lib.units import mm
+    from reportlab.pdfgen import canvas
 except ImportError:
     install_package('reportlab')
-    from reportlab.pdfgen import canvas
-    from reportlab.lib.pagesizes import A4
     from reportlab.lib.units import mm
+    from reportlab.pdfgen import canvas
 
 
 # Define DPI (dots per inch)
@@ -132,9 +131,8 @@ def arrange_cards_on_a4(output_folder, qr_image_folder):
         end_idx = min(start_idx + cards_per_page, num_cards)
         cards_to_print = qr_image_files[start_idx:end_idx]
 
-        # Determine the number of cards per row and column
+        # Determine the number of cards per row
         num_cols = int((A4_WIDTH + SPACE_POINTS) / (CARD_WIDTH_POINTS + SPACE_POINTS))
-        num_rows = int((A4_HEIGHT + SPACE_POINTS) / (CARD_HEIGHT_POINTS + SPACE_POINTS))
 
         # Place cards in rows and columns on this page, starting from top-right
         for idx, qr_image_file in enumerate(cards_to_print):

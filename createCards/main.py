@@ -1,9 +1,12 @@
 import os
+
+# Steps 2-5 below are commented out when not needed; keep their imports.
+import create_qrcodes  # noqa: F401
+import generate_cards_backside  # noqa: F401
+import generate_cards_frontside  # noqa: F401
 import get_spotify_track_data
-import create_qrcodes
-import generate_cards_frontside
-import generate_cards_backside
-import merge_PDFs
+import merge_PDFs  # noqa: F401
+
 
 def main():
     playlist_url = 'https://open.spotify.com/playlist/1KZppFQR9rRKkvFXUYjguG?si=1a185dcf40974f16'

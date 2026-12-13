@@ -9,32 +9,28 @@ import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.util.Log
+import android.view.Gravity
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.LinearLayout
+import android.widget.RelativeLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
-import com.spotify.android.appremote.api.ConnectionParams
-import com.spotify.android.appremote.api.Connector
-import com.spotify.android.appremote.api.SpotifyAppRemote
-import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import org.json.JSONObject
-import java.io.IOException
-import android.view.Gravity
-import android.widget.AdapterView
-import android.widget.ArrayAdapter
-import android.widget.RelativeLayout
-import android.widget.Spinner
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
-
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
+import com.spotify.android.appremote.api.ConnectionParams
+import com.spotify.android.appremote.api.Connector
+import com.spotify.android.appremote.api.SpotifyAppRemote
+import java.io.IOException
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONObject
 
 data class TrackInfo(val id: String, val name: String, val uri: String, val artists: List<String>)
 
@@ -58,7 +54,6 @@ class DuelActivity : ComponentActivity() {
     private lateinit var teamInputContainer: LinearLayout
     private lateinit var teamDisplayContainer: LinearLayout
     private lateinit var songCountContainer: RelativeLayout
-
 
     private lateinit var playlistId: String
     private var accessToken: String? = null
@@ -159,18 +154,22 @@ class DuelActivity : ComponentActivity() {
             .showAuthView(true)
             .build()
 
-        SpotifyAppRemote.connect(this, connectionParams, object : Connector.ConnectionListener {
-            override fun onConnected(appRemote: SpotifyAppRemote) {
-                spotifyAppRemote = appRemote
-                Log.d(TAG, "Connected to Spotify App Remote!")
-                updatePlayPauseButton()
-                fetchPlaylistTracks()
-            }
+        SpotifyAppRemote.connect(
+            this,
+            connectionParams,
+            object : Connector.ConnectionListener {
+                override fun onConnected(appRemote: SpotifyAppRemote) {
+                    spotifyAppRemote = appRemote
+                    Log.d(TAG, "Connected to Spotify App Remote!")
+                    updatePlayPauseButton()
+                    fetchPlaylistTracks()
+                }
 
-            override fun onFailure(throwable: Throwable) {
-                Log.e(TAG, "Failed to connect to Spotify App Remote", throwable)
+                override fun onFailure(throwable: Throwable) {
+                    Log.e(TAG, "Failed to connect to Spotify App Remote", throwable)
+                }
             }
-        })
+        )
     }
 
     private fun updatePlaylistIdFromUrl() {
@@ -194,14 +193,24 @@ class DuelActivity : ComponentActivity() {
         // Animators for flipping out the current view
         val flipOutAnimator = AnimatorSet().apply {
             playSequentially(
-                ObjectAnimator.ofFloat(if (toBack) showInfoButton else songInfoButton, "scaleX", 1f, 0f).setDuration(duration),
+                ObjectAnimator.ofFloat(
+                    if (toBack) showInfoButton else songInfoButton,
+                    "scaleX",
+                    1f,
+                    0f
+                ).setDuration(duration)
             )
         }
 
         // Animators for flipping in the new view
         val flipInAnimator = AnimatorSet().apply {
             playSequentially(
-                ObjectAnimator.ofFloat(if (toBack) songInfoButton else showInfoButton, "scaleX", 0f, 1f).setDuration(duration)
+                ObjectAnimator.ofFloat(
+                    if (toBack) songInfoButton else showInfoButton,
+                    "scaleX",
+                    0f,
+                    1f
+                ).setDuration(duration)
             )
         }
 
@@ -233,7 +242,11 @@ class DuelActivity : ComponentActivity() {
     private fun fetchPlaylistTracks() {
         val token = accessToken
         if (token.isNullOrEmpty()) {
-            Toast.makeText(this, "Logga in med Spotify på startsidan först", Toast.LENGTH_LONG).show()
+            Toast.makeText(
+                this,
+                "Logga in med Spotify på startsidan först",
+                Toast.LENGTH_LONG
+            ).show()
             return
         }
         val firstPageUrl = "https://api.spotify.com/v1/playlists/$playlistId/tracks?limit=100"
@@ -251,7 +264,11 @@ class DuelActivity : ComponentActivity() {
             override fun onFailure(call: okhttp3.Call, e: IOException) {
                 Log.e(TAG, "Failed to fetch playlist tracks", e)
                 runOnUiThread {
-                    Toast.makeText(this@DuelActivity, "Failed to fetch playlist tracks", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        this@DuelActivity,
+                        "Failed to fetch playlist tracks",
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
             }
 
@@ -276,8 +293,11 @@ class DuelActivity : ComponentActivity() {
 
                         for (i in 0 until tracksArray.length()) {
                             // Skip removed/unavailable items, podcast episodes and local files
-                            val trackObject = tracksArray.getJSONObject(i).optJSONObject("track") ?: continue
-                            if (trackObject.optString("type") != "track" || trackObject.isNull("id")) continue
+                            val trackObject =
+                                tracksArray.getJSONObject(i).optJSONObject("track") ?: continue
+                            val isTrack = trackObject.optString("type") == "track"
+                            val isPlayableTrack = isTrack && !trackObject.isNull("id")
+                            if (!isPlayableTrack) continue
 
                             val trackId = trackObject.getString("id")
                             val trackName = trackObject.getString("name")
@@ -292,7 +312,14 @@ class DuelActivity : ComponentActivity() {
                             collected.add(TrackInfo(trackId, trackName, trackUri, artists))
                         }
 
-                        val nextUrl = if (jsonObject.isNull("next")) null else jsonObject.getString("next")
+                        val nextUrl = if (jsonObject.isNull(
+                                "next"
+                            )
+                        ) {
+                            null
+                        } else {
+                            jsonObject.getString("next")
+                        }
                         if (nextUrl != null) {
                             fetchPlaylistPage(nextUrl, token, collected)
                             return
@@ -334,9 +361,11 @@ class DuelActivity : ComponentActivity() {
     private fun updatePlayPauseButton() {
         spotifyAppRemote?.playerApi?.subscribeToPlayerState()?.setEventCallback { playerState ->
             if (playerState.isPaused) {
-                playPauseButton.setImageResource(R.drawable.ic_play)  // Set to play icon if paused
+                playPauseButton.setImageResource(R.drawable.ic_play) // Set to play icon if paused
             } else {
-                playPauseButton.setImageResource(R.drawable.ic_pause)  // Set to pause icon if playing
+                playPauseButton.setImageResource(
+                    R.drawable.ic_pause
+                ) // Set to pause icon if playing
             }
         }
     }
@@ -354,7 +383,6 @@ class DuelActivity : ComponentActivity() {
             teamDisplayContainer.layoutParams = layoutParams
 
             teamDisplayContainer.visibility = View.VISIBLE
-
         }
 
         if (songInfoButton.visibility == View.VISIBLE) {
@@ -453,7 +481,7 @@ class DuelActivity : ComponentActivity() {
         val teamsToShow = minOf(3, sortedTeams.size)
         for (i in 0 until teamsToShow) {
             val team = sortedTeams[i]
-            val medal = when(i) {
+            val medal = when (i) {
                 0 -> "🥇"
                 1 -> "🥈"
                 2 -> "🥉"
@@ -538,7 +566,7 @@ class DuelActivity : ComponentActivity() {
     }
 
     private fun addTeamInput() {
-        val teamIndex = teamCounter  // Get the current index based on teamCounter
+        val teamIndex = teamCounter // Get the current index based on teamCounter
 
         val teamInputLayout = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -585,7 +613,12 @@ class DuelActivity : ComponentActivity() {
                     }
                 }
 
-                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun beforeTextChanged(
+                    s: CharSequence?,
+                    start: Int,
+                    count: Int,
+                    after: Int
+                ) {}
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
             })
 
@@ -693,7 +726,7 @@ class DuelActivity : ComponentActivity() {
             ).apply {
                 setMargins(0, 0, 12, 0)
             }
-            minWidth = 60  // Ensures consistent spacing for score
+            minWidth = 60 // Ensures consistent spacing for score
             gravity = Gravity.CENTER
         }
 

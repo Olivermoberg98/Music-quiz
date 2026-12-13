@@ -22,7 +22,6 @@ class ScannerActivity : Activity() {
         barcodeView = findViewById(R.id.barcode_scanner)
         barcodeView.statusView?.visibility = View.GONE
 
-
         // Start scanning
         barcodeView.decodeContinuous(object : BarcodeCallback {
             override fun barcodeResult(result: BarcodeResult?) {

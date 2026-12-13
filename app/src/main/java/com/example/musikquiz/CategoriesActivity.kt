@@ -9,6 +9,7 @@ import android.widget.ImageButton
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.gson.Gson
@@ -18,12 +19,11 @@ import com.spotify.android.appremote.api.Connector
 import com.spotify.android.appremote.api.SpotifyAppRemote
 import com.spotify.protocol.client.Subscription
 import com.spotify.protocol.types.PlayerState
+import java.io.InputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import androidx.lifecycle.lifecycleScope
 import org.apache.poi.ss.usermodel.WorkbookFactory
-import java.io.InputStream
 
 class CategoriesActivity : ComponentActivity() {
 
@@ -73,7 +73,11 @@ class CategoriesActivity : ComponentActivity() {
         val recyclerView: RecyclerView = findViewById(R.id.categoriesRecyclerView)
         recyclerView.layoutManager = LinearLayoutManager(this)
         displayedCategories = mutableListOf()
-        adapter = CategoryAdapter(mutableListOf(), { category -> onCategoryClicked(category) }, categoryBgRes)
+        adapter = CategoryAdapter(
+            mutableListOf(),
+            { category -> onCategoryClicked(category) },
+            categoryBgRes
+        )
         recyclerView.adapter = adapter
 
         val manageButton: Button = findViewById(R.id.manageCategoriesButton)
@@ -86,7 +90,11 @@ class CategoriesActivity : ComponentActivity() {
             if (allCategories.isEmpty()) {
                 Log.e(TAG, "categories.json is empty or missing. Put categories.json in assets.")
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(this@CategoriesActivity, "No categories found. Check assets/categories.json", Toast.LENGTH_LONG).show()
+                    Toast.makeText(
+                        this@CategoriesActivity,
+                        "No categories found. Check assets/categories.json",
+                        Toast.LENGTH_LONG
+                    ).show()
                 }
                 return@launch
             }
@@ -94,19 +102,26 @@ class CategoriesActivity : ComponentActivity() {
             if (allCategories.size < REQUIRED_CATEGORY_COUNT) {
                 Log.w(TAG, "categories.json contains fewer than $REQUIRED_CATEGORY_COUNT items.")
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(this@CategoriesActivity, "Need at least $REQUIRED_CATEGORY_COUNT categories in categories.json", Toast.LENGTH_LONG).show()
+                    Toast.makeText(
+                        this@CategoriesActivity,
+                        "Need at least $REQUIRED_CATEGORY_COUNT categories in categories.json",
+                        Toast.LENGTH_LONG
+                    ).show()
                 }
             }
 
             // After loading categories, update displayed list on the main thread
             withContext(Dispatchers.Main) {
                 if (allCategories.isEmpty()) {
-                    Toast.makeText(this@CategoriesActivity, "categories.json is empty or missing", Toast.LENGTH_LONG).show()
+                    Toast.makeText(
+                        this@CategoriesActivity,
+                        "categories.json is empty or missing",
+                        Toast.LENGTH_LONG
+                    ).show()
                 } else {
                     updateDisplayedCategoriesFromPrefs()
                 }
             }
-
 
             // Load played songs (IO)
             loadPlayedSongsFromPrefs()
@@ -124,23 +139,28 @@ class CategoriesActivity : ComponentActivity() {
             .showAuthView(true)
             .build()
 
-        SpotifyAppRemote.connect(this, connectionParams, object : Connector.ConnectionListener {
-            override fun onConnected(appRemote: SpotifyAppRemote) {
-                spotifyAppRemote = appRemote
-                Log.d(TAG, "Connected to Spotify App Remote!")
-                updatePlayPauseButton()
-            }
+        SpotifyAppRemote.connect(
+            this,
+            connectionParams,
+            object : Connector.ConnectionListener {
+                override fun onConnected(appRemote: SpotifyAppRemote) {
+                    spotifyAppRemote = appRemote
+                    Log.d(TAG, "Connected to Spotify App Remote!")
+                    updatePlayPauseButton()
+                }
 
-            override fun onFailure(throwable: Throwable) {
-                Log.e(TAG, "Failed to connect to Spotify App Remote", throwable)
+                override fun onFailure(throwable: Throwable) {
+                    Log.e(TAG, "Failed to connect to Spotify App Remote", throwable)
+                }
             }
-        })
+        )
     }
 
     private fun onCategoryClicked(category: Category) {
         lifecycleScope.launch(Dispatchers.IO) {
             val mapping = categoryMappings[category.name] ?: run {
-                val m = loadSongMappings(category.fileName, category.keyColumn, category.valueColumn)
+                val m =
+                    loadSongMappings(category.fileName, category.keyColumn, category.valueColumn)
                 categoryMappings[category.name] = m
                 m
             }
@@ -149,7 +169,11 @@ class CategoriesActivity : ComponentActivity() {
 
             withContext(Dispatchers.Main) {
                 if (mapping.isEmpty()) {
-                    Toast.makeText(this@CategoriesActivity, "No songs available in this category file.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        this@CategoriesActivity,
+                        "No songs available in this category file.",
+                        Toast.LENGTH_SHORT
+                    ).show()
                 } else {
                     playRandomTrack(mapping, playedForCategory)
                 }
@@ -160,7 +184,11 @@ class CategoriesActivity : ComponentActivity() {
     private fun playRandomTrack(map: Map<String, String>, playedSongs: MutableList<String>) {
         val availableSongs = map.keys.filterNot { playedSongs.contains(it) }
         if (availableSongs.isEmpty()) {
-            Toast.makeText(this, "All songs in this category have been played. Resetting that category.", Toast.LENGTH_LONG).show()
+            Toast.makeText(
+                this,
+                "All songs in this category have been played. Resetting that category.",
+                Toast.LENGTH_LONG
+            ).show()
             playedSongs.clear()
             return
         }
@@ -173,7 +201,11 @@ class CategoriesActivity : ComponentActivity() {
 
         val randomTrackUri = convertToSpotifyUri(randomTrackUrl)
         if (randomTrackUri == null) {
-            Toast.makeText(this, "Invalid track URL in mapping: $randomTrackUrl", Toast.LENGTH_LONG).show()
+            Toast.makeText(
+                this,
+                "Invalid track URL in mapping: $randomTrackUrl",
+                Toast.LENGTH_LONG
+            ).show()
             return
         }
 
@@ -231,7 +263,11 @@ class CategoriesActivity : ComponentActivity() {
 
     private fun resetAllPlayedSongs() {
         playedSongsMap.values.forEach { it.clear() }
-        Toast.makeText(this, "Reset successful. All songs are available again for the enabled categories.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(
+            this,
+            "Reset successful. All songs are available again for the enabled categories.",
+            Toast.LENGTH_SHORT
+        ).show()
     }
 
     private fun savePlayedSongsToPrefs() {
@@ -298,7 +334,6 @@ class CategoriesActivity : ComponentActivity() {
         }
     }
 
-
     private fun updateDisplayedCategoriesFromPrefs() {
         val enabled = getEnabledCategoriesFromPrefs()
         Log.d(TAG, "Enabled categories: $enabled")
@@ -307,10 +342,13 @@ class CategoriesActivity : ComponentActivity() {
         adapter.replaceAll(displayedCategories)
 
         if (displayedCategories.isEmpty()) {
-            Toast.makeText(this, "No categories are enabled. Use Manage categories to enable 6 categories.", Toast.LENGTH_LONG).show()
+            Toast.makeText(
+                this,
+                "No categories are enabled. Use Manage categories to enable 6 categories.",
+                Toast.LENGTH_LONG
+            ).show()
         }
     }
-
 
     private fun showManageCategoriesDialog() {
         if (allCategories.isEmpty()) {
@@ -333,14 +371,24 @@ class CategoriesActivity : ComponentActivity() {
 
         // Create dialog so we can override positive click (prevent dismiss if not exactly 6)
         val dialog = builder.create()
-        dialog.setButton(AlertDialog.BUTTON_POSITIVE, "Save") { _, _ -> /* noop - replaced below */ }
+        dialog.setButton(
+            AlertDialog.BUTTON_POSITIVE,
+            "Save"
+        ) { _, _ ->
+            // No-op: replaced below so the dialog isn't dismissed
+        }
         dialog.show()
 
         // override positive button click
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val newEnabled = names.filterIndexed { index, _ -> checked[index] }.toSet()
             if (newEnabled.size != REQUIRED_CATEGORY_COUNT) {
-                Toast.makeText(this, "Please select exactly $REQUIRED_CATEGORY_COUNT categories (selected: ${newEnabled.size})", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    this,
+                    "Please select exactly $REQUIRED_CATEGORY_COUNT categories " +
+                        "(selected: ${newEnabled.size})",
+                    Toast.LENGTH_SHORT
+                ).show()
             } else {
                 val prefs = getSharedPreferences("CategoriesPrefs", MODE_PRIVATE)
                 prefs.edit().putStringSet("enabled_categories", newEnabled).apply()
@@ -350,7 +398,11 @@ class CategoriesActivity : ComponentActivity() {
         }
     }
 
-    private suspend fun loadSongMappings(fileName: String, keyColumn: Int, valueColumn: Int): Map<String, String> {
+    private suspend fun loadSongMappings(
+        fileName: String,
+        keyColumn: Int,
+        valueColumn: Int
+    ): Map<String, String> {
         val map = HashMap<String, String>()
         try {
             val inputStream: InputStream = assets.open(fileName)

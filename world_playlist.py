@@ -1,8 +1,8 @@
-import json
 import csv
+import json
 import os
 from dataclasses import dataclass
-from typing import List, Optional
+
 try:
     import spotipy
     from spotipy.oauth2 import SpotifyOAuth
@@ -349,7 +349,7 @@ def get_statistics():
     for decade in sorted(decades.keys()):
         print(f"  {decade}s: {decades[decade]} songs")
     
-    print(f"\nSongs by Language (Top 10):")
+    print("\nSongs by Language (Top 10):")
     sorted_languages = sorted(languages.items(), key=lambda x: x[1], reverse=True)
     for lang, count in sorted_languages[:10]:
         print(f"  {lang}: {count} songs")

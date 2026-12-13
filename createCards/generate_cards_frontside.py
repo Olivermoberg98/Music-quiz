@@ -1,7 +1,8 @@
+import math
+import os
 import subprocess
 import sys
-import os
-import math
+
 
 # Function to install a package using pip
 def install_package(package):
@@ -15,14 +16,12 @@ except ImportError:
     from PIL import Image, ImageDraw, ImageFont
 
 try:
-    from reportlab.pdfgen import canvas
-    from reportlab.lib.pagesizes import A4
     from reportlab.lib.units import mm
+    from reportlab.pdfgen import canvas
 except ImportError:
     install_package('reportlab')
-    from reportlab.pdfgen import canvas
-    from reportlab.lib.pagesizes import A4
     from reportlab.lib.units import mm
+    from reportlab.pdfgen import canvas
 
 try:
     import pandas as pd

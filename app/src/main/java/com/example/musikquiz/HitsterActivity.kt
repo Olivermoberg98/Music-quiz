@@ -1,144 +1,70 @@
 package com.example.musikquiz
 
-import android.content.Intent
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.util.Log
-import android.view.View
-import android.widget.Button
-import android.widget.ImageButton
-import android.widget.ImageView
-import android.widget.TextView
-import android.widget.Toast
 import androidx.activity.ComponentActivity
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.ui.graphics.asImageBitmap
+import com.example.musikquiz.ui.hitster.HitsterRoute
+import com.example.musikquiz.ui.hitster.HitsterViewModel
+import com.example.musikquiz.ui.theme.MusikQuizTheme
 import com.spotify.android.appremote.api.ConnectionParams
 import com.spotify.android.appremote.api.Connector
 import com.spotify.android.appremote.api.SpotifyAppRemote
 import com.spotify.protocol.client.Subscription
 import com.spotify.protocol.types.Image
+import com.spotify.protocol.types.ImageUri
 import com.spotify.protocol.types.PlayerState
-import java.io.IOException
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import org.json.JSONObject
 
+/**
+ * Hosts the Compose Hitster screen (incl. the QR scanner) and owns the Spotify App Remote
+ * connection. The access token (Intent extra "ACCESS_TOKEN") reaches [HitsterViewModel] through
+ * its SavedStateHandle.
+ */
 class HitsterActivity : ComponentActivity() {
-
+    private val viewModel: HitsterViewModel by viewModels()
     private var spotifyAppRemote: SpotifyAppRemote? = null
     private var playerStateSubscription: Subscription<PlayerState>? = null
-    private var accessToken: String? = null
-    private var loginHintShown = false
-
-    private lateinit var artistNameTextView: TextView
-    private lateinit var songNameTextView: TextView
-    private lateinit var releaseYearTextView: TextView
-    private lateinit var albumCoverImageView: ImageView
-    private lateinit var playPauseButton: ImageButton
-    private lateinit var countdownTextView: TextView
-
-    companion object {
-        private const val CLIENT_ID = "fa6a760e4e794ecb8c642e8d3de00b50"
-        private const val REDIRECT_URI = "musikquiz://callback"
-        private const val TAG = "HitsterActivity"
-    }
-
-    // Activity Result launcher
-    private val qrScannerLauncher =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            if (result.resultCode == RESULT_OK) {
-                val scannedText = result.data?.getStringExtra("SCAN_RESULT")
-                if (scannedText != null) {
-                    val isSpotifyLink =
-                        scannedText.startsWith("spotify:") ||
-                            scannedText.startsWith("https://open.spotify.com/")
-                    if (isSpotifyLink) {
-                        val uri = convertToSpotifyUri(scannedText)
-                        startCountdown { openSpotify(uri) }
-                    } else {
-                        Toast.makeText(this, "Not a valid Spotify link", Toast.LENGTH_SHORT).show()
-                    }
-                }
-            } else {
-                Toast.makeText(this, "Scan cancelled", Toast.LENGTH_SHORT).show()
-            }
-        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_hitster)
-        applySystemBarInsets()
-
-        artistNameTextView = findViewById(R.id.artistNameTextView)
-        songNameTextView = findViewById(R.id.songNameTextView)
-        releaseYearTextView = findViewById(R.id.releaseYearTextView)
-        albumCoverImageView = findViewById(R.id.album_cover)
-        playPauseButton = findViewById(R.id.play_pause_button)
-        countdownTextView = findViewById(R.id.countdownTextView)
-
-        accessToken = intent.getStringExtra("ACCESS_TOKEN")
-
-        val scanCardButton: Button = findViewById(R.id.scanCardButton)
-        scanCardButton.setOnClickListener {
-            val intent = Intent(this, ScannerActivity::class.java)
-            qrScannerLauncher.launch(intent)
-        }
-
-        playPauseButton.setOnClickListener {
-            togglePlayPause()
+        enableEdgeToEdge()
+        setContent {
+            MusikQuizTheme {
+                HitsterRoute(
+                    viewModel = viewModel,
+                    onBack = ::finish,
+                    onPlayTrack = ::playTrack,
+                    onLoadCover = ::loadCover,
+                    onTogglePlayPause = ::togglePlayPause
+                )
+            }
         }
     }
 
     override fun onStart() {
         super.onStart()
-        connectToSpotifyAppRemote {
-            subscribeToPlayerState()
-        }
+        connectToSpotifyAppRemote()
     }
 
-    private fun startCountdown(onCountdownEnd: () -> Unit) {
-        countdownTextView.visibility = View.VISIBLE
-
-        val countdownTime = 3
-        val handler = Handler(Looper.getMainLooper())
-
-        for (i in countdownTime downTo 1) {
-            handler.postDelayed({
-                countdownTextView.text = i.toString()
-                if (i == 1) {
-                    handler.postDelayed({
-                        countdownTextView.visibility = View.GONE
-                        onCountdownEnd()
-                    }, 1000)
-                }
-            }, ((countdownTime - i) * 1000).toLong())
-        }
+    override fun onStop() {
+        super.onStop()
+        playerStateSubscription?.cancel()
+        playerStateSubscription = null
+        spotifyAppRemote?.let { SpotifyAppRemote.disconnect(it) }
+        spotifyAppRemote = null
+        viewModel.onSpotifyConnectionChanged(false)
     }
 
-    private fun convertToSpotifyUri(link: String): String =
-        if (link.startsWith("https://open.spotify.com/")) {
-            val uriPart = link.split("/").last().split("?").first()
-            "spotify:track:$uriPart"
-        } else {
-            link
-        }
-
-    private fun openSpotify(uri: String) {
-        connectToSpotifyAppRemote {
-            spotifyAppRemote?.let {
-                it.playerApi.play(uri)
-                subscribeToPlayerState()
-                fetchTrackDetails(uri)
-            }
-        }
-    }
-
-    private fun connectToSpotifyAppRemote(onConnected: () -> Unit) {
-        val connectionParams = ConnectionParams.Builder(CLIENT_ID)
-            .setRedirectUri(REDIRECT_URI)
-            .showAuthView(true)
-            .build()
+    private fun connectToSpotifyAppRemote() {
+        val connectionParams =
+            ConnectionParams
+                .Builder(CLIENT_ID)
+                .setRedirectUri(REDIRECT_URI)
+                .showAuthView(true)
+                .build()
 
         SpotifyAppRemote.connect(
             this,
@@ -147,114 +73,54 @@ class HitsterActivity : ComponentActivity() {
                 override fun onConnected(appRemote: SpotifyAppRemote) {
                     spotifyAppRemote = appRemote
                     Log.d(TAG, "Connected to Spotify App Remote!")
-                    onConnected()
+                    viewModel.onSpotifyConnectionChanged(true)
+                    val subscription = appRemote.playerApi.subscribeToPlayerState()
+                    playerStateSubscription =
+                        subscription.setEventCallback(::onPlayerState)
                 }
 
                 override fun onFailure(throwable: Throwable) {
                     Log.e(TAG, "Failed to connect to Spotify App Remote", throwable)
+                    viewModel.onSpotifyConnectionChanged(false)
                 }
             }
         )
     }
 
-    private fun subscribeToPlayerState() {
-        spotifyAppRemote?.let { remote ->
-            playerStateSubscription = remote.playerApi.subscribeToPlayerState()
-            playerStateSubscription?.setEventCallback { playerState ->
-                val track = playerState.track
-                if (track != null) {
-                    val artistsString = track.artists.joinToString(", ") { it.name }
-                    artistNameTextView.text = artistsString
-                    songNameTextView.text = track.name
-                    val uriForYear = track.uri
-                    fetchTrackDetails(uriForYear)
-                    updateTrackCoverArt(playerState)
-                    updatePlayPauseButton(playerState)
-                }
-            }
-        }
+    private fun onPlayerState(state: PlayerState) {
+        val track = state.track
+        viewModel.onPlayerState(
+            trackUri = track?.uri,
+            name = track?.name,
+            artists = track?.artists?.joinToString(", ") { it.name },
+            imageUri = track?.imageUri?.raw,
+            isPaused = state.isPaused
+        )
     }
 
-    private fun updateTrackCoverArt(playerState: PlayerState) {
-        spotifyAppRemote?.imagesApi
-            ?.getImage(playerState.track.imageUri, Image.Dimension.LARGE)
-            ?.setResultCallback { bitmap ->
-                albumCoverImageView.setImageBitmap(bitmap)
+    private fun loadCover(trackUri: String, imageUri: String) {
+        val remote = spotifyAppRemote ?: return
+        remote.imagesApi
+            .getImage(ImageUri(imageUri), Image.Dimension.LARGE)
+            .setResultCallback { bitmap ->
+                viewModel.onCoverLoaded(trackUri, bitmap.asImageBitmap())
             }
     }
 
-    private fun updatePlayPauseButton(playerState: PlayerState) {
-        if (playerState.isPaused) {
-            playPauseButton.setImageResource(R.drawable.ic_play)
-        } else {
-            playPauseButton.setImageResource(R.drawable.ic_pause)
-        }
+    private fun playTrack(uri: String) {
+        spotifyAppRemote?.playerApi?.play(uri)
     }
 
     private fun togglePlayPause() {
-        spotifyAppRemote?.playerApi?.playerState?.setResultCallback { playerState ->
-            if (playerState.isPaused) {
-                spotifyAppRemote?.playerApi?.resume()
-                playPauseButton.setImageResource(R.drawable.ic_pause)
-            } else {
-                spotifyAppRemote?.playerApi?.pause()
-                playPauseButton.setImageResource(R.drawable.ic_play)
-            }
+        val player = spotifyAppRemote?.playerApi ?: return
+        player.playerState.setResultCallback { state ->
+            if (state.isPaused) player.resume() else player.pause()
         }
     }
 
-    private fun fetchTrackDetails(uri: String) {
-        val token = accessToken
-        if (token.isNullOrEmpty()) {
-            // Called on every player state change, so only show the hint once
-            if (!loginHintShown) {
-                loginHintShown = true
-                Toast.makeText(
-                    this,
-                    "Logga in med Spotify på startsidan för att se årtalet",
-                    Toast.LENGTH_LONG
-                ).show()
-            }
-            return
-        }
-        val trackId = uri.split(":").last()
-        val url = "https://api.spotify.com/v1/tracks/$trackId"
-
-        val client = OkHttpClient()
-        val request = Request.Builder()
-            .url(url)
-            .addHeader("Authorization", "Bearer $token")
-            .build()
-
-        client.newCall(request).enqueue(object : okhttp3.Callback {
-            override fun onFailure(call: okhttp3.Call, e: IOException) {
-                Log.e(TAG, "Failed to fetch track details", e)
-            }
-
-            override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
-                if (!response.isSuccessful) {
-                    Log.e(TAG, "Failed to fetch track details: ${response.code}")
-                    return
-                }
-
-                val responseBody = response.body?.string() ?: return
-                try {
-                    val releaseDate = JSONObject(
-                        responseBody
-                    ).getJSONObject("album").getString("release_date")
-                    runOnUiThread {
-                        releaseYearTextView.text = releaseDate.take(4)
-                    }
-                } catch (e: Exception) {
-                    // An exception here would crash the app (OkHttp callback thread)
-                    Log.e(TAG, "Error parsing track details", e)
-                }
-            }
-        })
-    }
-
-    override fun onStop() {
-        super.onStop()
-        SpotifyAppRemote.disconnect(spotifyAppRemote)
+    companion object {
+        private const val TAG = "HitsterActivity"
+        private const val CLIENT_ID = "fa6a760e4e794ecb8c642e8d3de00b50"
+        private const val REDIRECT_URI = "musikquiz://callback"
     }
 }

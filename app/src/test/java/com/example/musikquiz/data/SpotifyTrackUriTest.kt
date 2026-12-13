@@ -1,4 +1,4 @@
-package com.example.musikquiz.ui.categories
+package com.example.musikquiz.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -26,6 +26,14 @@ class SpotifyTrackUriTest {
         assertEquals(
             "spotify:track:4hBH0Ss3nTeOP7NnkyePd7",
             toSpotifyTrackUri("https://open.spotify.com/intl-sv/track/4hBH0Ss3nTeOP7NnkyePd7")
+        )
+    }
+
+    @Test
+    fun `scanned text with surrounding whitespace`() {
+        assertEquals(
+            "spotify:track:4hBH0Ss3nTeOP7NnkyePd7",
+            toSpotifyTrackUri(" https://open.spotify.com/track/4hBH0Ss3nTeOP7NnkyePd7\n")
         )
     }
 

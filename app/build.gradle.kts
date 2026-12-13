@@ -49,8 +49,10 @@ android {
 }
 
 dependencies {
-    implementation(libs.zxing.android.embedded)
-    implementation(libs.zxing.core)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.view)
+    implementation(libs.androidx.camera.mlkit.vision)
+    implementation(libs.mlkit.barcode.scanning)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
@@ -61,8 +63,6 @@ dependencies {
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
-    implementation(libs.androidx.appcompat)
-    implementation(libs.material)
     implementation(libs.androidx.activity)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
@@ -76,8 +76,6 @@ dependencies {
     implementation(libs.spotify.auth)
     implementation(libs.gson)
     implementation(libs.okhttp)
-    implementation(libs.retrofit)
-    implementation(libs.androidx.constraintlayout)
     implementation(libs.poi)
     implementation(libs.poi.ooxml)
 }

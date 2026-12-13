@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.musikquiz.Category
 import com.example.musikquiz.R
 import com.example.musikquiz.data.CategoryRepository
+import com.example.musikquiz.data.toSpotifyTrackUri
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -210,17 +211,4 @@ class CategoriesViewModel(application: Application) : AndroidViewModel(applicati
     private fun send(effect: CategoriesEffect) {
         _effects.trySend(effect)
     }
-}
-
-/** Converts an open.spotify.com track link (or a spotify:track: URI) to a spotify:track: URI. */
-internal fun toSpotifyTrackUri(link: String): String? = when {
-    link.startsWith("spotify:track:") -> link
-    // Also handles localized links like open.spotify.com/intl-sv/track/<id>
-    link.contains("open.spotify.com/") && link.contains("/track/") ->
-        link
-            .substringAfter("/track/")
-            .substringBefore("?")
-            .takeIf { it.isNotBlank() }
-            ?.let { "spotify:track:$it" }
-    else -> null
 }

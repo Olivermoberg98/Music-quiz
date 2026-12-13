@@ -1,7 +1,6 @@
 <resources>
     <string name="app_name">MusikQuiz</string>
     <string name="main_header">Olivers musikquiz</string>
-    <string name="scan_button">Scan Card</string>
     <string name="play_pause_button_desc">Play or pause the current track</string>
 
     <!-- Main menu -->
@@ -86,4 +85,31 @@
     <string name="duel_reset_done">Alla låtar är tillgängliga igen</string>
     <string name="duel_all_played">Alla låtar i spellistan har spelats – börjar om</string>
     <string name="duel_spotify_not_connected">Inte ansluten till Spotify. Öppna Spotify-appen och försök igen.</string>
+    <!-- Hitster -->
+    <string name="hitster_title">Hitster</string>
+    <string name="hitster_scan">Skanna kort</string>
+    <string name="hitster_scan_next">Skanna nästa kort</string>
+    <string name="hitster_empty_title">Redo att spela</string>
+    <string name="hitster_empty_text">Skanna QR-koden på ett kort. Låten startar efter en nedräkning, och svaret visas när du vill.</string>
+    <string name="hitster_reveal">Visa svaret</string>
+    <string name="hitster_hide">Dölj svaret</string>
+    <string name="hitster_hidden_year">\?\?\?\?</string>
+    <string name="hitster_hidden_song">Låten spelas – vilket år kom den?</string>
+    <string name="hitster_year_unknown">Okänt år</string>
+    <string name="hitster_year_login">Logga in med Spotify på startsidan för att se årtalet</string>
+    <string name="hitster_loading">Hämtar låten…</string>
+    <string name="hitster_cover">Skivomslag</string>
+    <string name="hitster_get_ready">Gör er redo!</string>
+    <string name="hitster_not_a_track">Den här QR-koden är inte en Spotify-låt</string>
+    <string name="hitster_spotify_not_connected">Inte ansluten till Spotify. Öppna Spotify-appen och försök igen.</string>
+
+    <!-- QR scanner -->
+    <string name="scanner_hint">Rikta kameran mot QR-koden på kortet</string>
+    <string name="scanner_close">Stäng</string>
+    <string name="scanner_torch_on">Tänd ficklampan</string>
+    <string name="scanner_torch_off">Släck ficklampan</string>
+    <string name="scanner_permission_title">Kameran behövs</string>
+    <string name="scanner_permission_text">Ge appen tillgång till kameran för att kunna skanna korten.</string>
+    <string name="scanner_permission_grant">Ge tillgång</string>
+    <string name="scanner_permission_settings">Öppna inställningar</string>
 </resources>

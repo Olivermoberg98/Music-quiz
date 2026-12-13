@@ -121,7 +121,3 @@ class DuelRepository(context: Context) {
         const val KEY_PLAYED = "playedSongs"
     }
 }
-
-/** Extracts the playlist ID from an open.spotify.com playlist link or a spotify:playlist: URI. */
-fun parsePlaylistId(link: String): String? =
-    Regex("playlist[/:]([a-zA-Z0-9]+)").find(link.trim())?.groupValues?.get(1)

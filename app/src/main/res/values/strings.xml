@@ -16,4 +16,30 @@
     <string name="spotify_login_hint">Krävs för Hitster och Duell</string>
     <string name="spotify_logged_in">Inloggad på Spotify</string>
     <string name="spotify_login_failed">Inloggningen misslyckades: %1$s</string>
+
+    <!-- Common -->
+    <string name="back">Tillbaka</string>
+    <string name="more_options">Fler alternativ</string>
+    <string name="play">Spela</string>
+    <string name="pause">Pausa</string>
+    <string name="cancel">Avbryt</string>
+    <string name="save">Spara</string>
+    <string name="undo">Ångra</string>
+
+    <!-- Categories -->
+    <string name="categories_title">Kategorier</string>
+    <string name="categories_manage">Välj kategorier</string>
+    <string name="categories_manage_hint">Välj exakt %1$d – de visas på spelplanen</string>
+    <string name="categories_selected_count">%1$d/%2$d valda</string>
+    <string name="categories_reset">Återställ spelade låtar</string>
+    <string name="categories_reset_done">Alla låtar är tillgängliga igen</string>
+    <string name="categories_played_count">%1$d/%2$d spelade</string>
+    <string name="categories_played_count_loading">%1$d spelade</string>
+    <string name="categories_tap_to_play">Tryck på en kategori för att spela en låt</string>
+    <string name="categories_answer">Svar</string>
+    <string name="categories_none_found">Hittade inga kategorier. Kontrollera assets/categories.json</string>
+    <string name="categories_no_songs">Inga låtar hittades i %1$s</string>
+    <string name="categories_all_played">Alla låtar i %1$s har spelats – kategorin börjar om</string>
+    <string name="categories_invalid_link">Ogiltig låtlänk: %1$s</string>
+    <string name="categories_spotify_not_connected">Inte ansluten till Spotify. Öppna Spotify-appen och försök igen.</string>
 </resources>
